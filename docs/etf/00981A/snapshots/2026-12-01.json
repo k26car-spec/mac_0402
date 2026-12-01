@@ -1,0 +1,784 @@
+{
+ "fund": "00981A",
+ "basis_date": "2026-12-01",
+ "previous_trading_date": "2026-11-30",
+ "fetched_at": "2026-12-01T19:45:00+08:00",
+ "pcf": {
+  "url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
+  "query_date": "2026-12-02",
+  "raw": {
+   "pcf": [
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "PRE_AMT",
+     "Amount": 12940000.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "預收申購總價金(元)",
+     "ValueDate": "          "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "NAV",
+     "Amount": 297323435795.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "基金淨資產價值(元)",
+     "ValueDate": "          "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "OUT_UNIT",
+     "Amount": 12645209000.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "已發行受益權單位總數",
+     "ValueDate": "          "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "DIFF_UNIT",
+     "Amount": -9000000.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "與前日已發行單位差異數",
+     "ValueDate": "          "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "P_UNIT",
+     "Amount": 23.51,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "每受益權單位淨資產價值(元)",
+     "ValueDate": "115/12/01 "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "FUND_BASEUNIT",
+     "Amount": 500000.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "每現金申購/買回基數之受益權單位數",
+     "ValueDate": "          "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "BASEUNIT_MRK_VAL",
+     "Amount": 11756367.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "每現金申購/買回基數約當淨值(元)",
+     "ValueDate": "          "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "DIFF_ACT_AMT",
+     "Amount": -909877.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "每現金申購基數總價金差異額(元)",
+     "ValueDate": "115/12/01 "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "ACT_AMT",
+     "Amount": 11770123.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "每現金申購基數實際申購總價金(元)",
+     "ValueDate": "115/12/01 "
+    },
+    {
+     "TranDate": "2026-12-01T00:00:00",
+     "PostDate": "2026-12-02T00:00:00",
+     "PCFCode": "NAV_PEOPLE",
+     "Amount": 1085755.0,
+     "EditDate": "2026-12-01T16:35:56",
+     "PCFName": "受益人數",
+     "ValueDate": "115/11/30 "
+    }
+   ],
+   "asset": [
+    {
+     "AssetCode": "GD",
+     "AssetName": "期貨(名目本金)",
+     "Value": 12734937600.0,
+     "Details": [
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "TX",
+       "DetailName": "台指期貨",
+       "Position": "B",
+       "Share": 1533.0,
+       "Amount": 12734937600.0,
+       "NavRate": 4.28,
+       "MTH": "2026/12",
+       "EditTime": "2026-12-01T16:35:56"
+      }
+     ],
+     "EditDate": "2026-12-01T16:35:56"
+    },
+    {
+     "AssetCode": "ST",
+     "AssetName": "股票",
+     "Value": 270829101710.0,
+     "Details": [
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2330",
+       "DetailName": "台積電",
+       "Position": " ",
+       "Share": 20216000.0,
+       "Amount": 46092480000.0,
+       "NavRate": 15.5,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2454",
+       "DetailName": "聯發科",
+       "Position": " ",
+       "Share": 6576000.0,
+       "Amount": 27356160000.0,
+       "NavRate": 9.2,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3017",
+       "DetailName": "奇鋐",
+       "Position": " ",
+       "Share": 7732000.0,
+       "Amount": 22422800000.0,
+       "NavRate": 7.54,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2383",
+       "DetailName": "台光電",
+       "Position": " ",
+       "Share": 4990000.0,
+       "Amount": 20708500000.0,
+       "NavRate": 6.96,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3037",
+       "DetailName": "欣興",
+       "Position": " ",
+       "Share": 19832000.0,
+       "Amount": 15488792000.0,
+       "NavRate": 5.21,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3711",
+       "DetailName": "日月光投控",
+       "Position": " ",
+       "Share": 25561000.0,
+       "Amount": 14595331000.0,
+       "NavRate": 4.91,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3653",
+       "DetailName": "健策",
+       "Position": " ",
+       "Share": 2629000.0,
+       "Amount": 13946845000.0,
+       "NavRate": 4.69,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6223",
+       "DetailName": "旺矽",
+       "Position": " ",
+       "Share": 2813000.0,
+       "Amount": 13361750000.0,
+       "NavRate": 4.49,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2345",
+       "DetailName": "智邦",
+       "Position": " ",
+       "Share": 8056000.0,
+       "Amount": 13292400000.0,
+       "NavRate": 4.47,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2308",
+       "DetailName": "台達電",
+       "Position": " ",
+       "Share": 8106000.0,
+       "Amount": 9443490000.0,
+       "NavRate": 3.18,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2368",
+       "DetailName": "金像電",
+       "Position": " ",
+       "Share": 9220000.0,
+       "Amount": 9118580000.0,
+       "NavRate": 3.07,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2327",
+       "DetailName": "國巨*",
+       "Position": " ",
+       "Share": 23519000.0,
+       "Amount": 9101853000.0,
+       "NavRate": 3.06,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3665",
+       "DetailName": "貿聯-KY",
+       "Position": " ",
+       "Share": 4539848.0,
+       "Amount": 8285222600.0,
+       "NavRate": 2.79,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3443",
+       "DetailName": "創意",
+       "Position": " ",
+       "Share": 1052000.0,
+       "Amount": 6469800000.0,
+       "NavRate": 2.18,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6274",
+       "DetailName": "台燿",
+       "Position": " ",
+       "Share": 7342000.0,
+       "Amount": 6035124000.0,
+       "NavRate": 2.03,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2303",
+       "DetailName": "聯電",
+       "Position": " ",
+       "Share": 60392000.0,
+       "Amount": 5725161600.0,
+       "NavRate": 1.93,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6669",
+       "DetailName": "緯穎",
+       "Position": " ",
+       "Share": 2877561.0,
+       "Amount": 4776751260.0,
+       "NavRate": 1.61,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6805",
+       "DetailName": "富世達",
+       "Position": " ",
+       "Share": 1877000.0,
+       "Amount": 3622610000.0,
+       "NavRate": 1.22,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3189",
+       "DetailName": "景碩",
+       "Position": " ",
+       "Share": 4811000.0,
+       "Amount": 2920277000.0,
+       "NavRate": 0.98,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3231",
+       "DetailName": "緯創",
+       "Position": " ",
+       "Share": 14258000.0,
+       "Amount": 2381086000.0,
+       "NavRate": 0.8,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "8046",
+       "DetailName": "南電",
+       "Position": " ",
+       "Share": 2916000.0,
+       "Amount": 2309472000.0,
+       "NavRate": 0.78,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "5274",
+       "DetailName": "信驊",
+       "Position": " ",
+       "Share": 206900.0,
+       "Amount": 2315211000.0,
+       "NavRate": 0.78,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2449",
+       "DetailName": "京元電子",
+       "Position": " ",
+       "Share": 7506450.0,
+       "Amount": 1501290000.0,
+       "NavRate": 0.5,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6510",
+       "DetailName": "精測",
+       "Position": " ",
+       "Share": 482000.0,
+       "Amount": 1380930000.0,
+       "NavRate": 0.46,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "8996",
+       "DetailName": "高力",
+       "Position": " ",
+       "Share": 981000.0,
+       "Amount": 1088910000.0,
+       "NavRate": 0.37,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2317",
+       "DetailName": "鴻海",
+       "Position": " ",
+       "Share": 4637000.0,
+       "Amount": 1050280500.0,
+       "NavRate": 0.35,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3264",
+       "DetailName": "欣銓",
+       "Position": " ",
+       "Share": 5027000.0,
+       "Amount": 879725000.0,
+       "NavRate": 0.3,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6271",
+       "DetailName": "同欣電",
+       "Position": " ",
+       "Share": 3510000.0,
+       "Amount": 786240000.0,
+       "NavRate": 0.26,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2891",
+       "DetailName": "中信金",
+       "Position": " ",
+       "Share": 9355000.0,
+       "Amount": 633333500.0,
+       "NavRate": 0.21,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3533",
+       "DetailName": "嘉澤",
+       "Position": " ",
+       "Share": 372000.0,
+       "Amount": 611940000.0,
+       "NavRate": 0.21,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2618",
+       "DetailName": "長榮航",
+       "Position": " ",
+       "Share": 11951000.0,
+       "Amount": 572452900.0,
+       "NavRate": 0.19,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3105",
+       "DetailName": "穩懋",
+       "Position": " ",
+       "Share": 853000.0,
+       "Amount": 458061000.0,
+       "NavRate": 0.15,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6278",
+       "DetailName": "台表科",
+       "Position": " ",
+       "Share": 1651000.0,
+       "Amount": 333502000.0,
+       "NavRate": 0.11,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "4979",
+       "DetailName": "華星光",
+       "Position": " ",
+       "Share": 957000.0,
+       "Amount": 311503500.0,
+       "NavRate": 0.1,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6191",
+       "DetailName": "精成科",
+       "Position": " ",
+       "Share": 3921000.0,
+       "Amount": 297996000.0,
+       "NavRate": 0.1,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "1560",
+       "DetailName": "中砂",
+       "Position": " ",
+       "Share": 350000.0,
+       "Amount": 266000000.0,
+       "NavRate": 0.09,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6515",
+       "DetailName": "穎崴",
+       "Position": " ",
+       "Share": 69000.0,
+       "Amount": 274275000.0,
+       "NavRate": 0.09,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "8358",
+       "DetailName": "金居",
+       "Position": " ",
+       "Share": 654000.0,
+       "Amount": 206337000.0,
+       "NavRate": 0.07,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2313",
+       "DetailName": "華通",
+       "Position": " ",
+       "Share": 501000.0,
+       "Amount": 111472500.0,
+       "NavRate": 0.04,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "1590",
+       "DetailName": "亞德客-KY",
+       "Position": " ",
+       "Share": 78000.0,
+       "Amount": 79950000.0,
+       "NavRate": 0.03,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "6187",
+       "DetailName": "萬潤",
+       "Position": " ",
+       "Share": 121000.0,
+       "Amount": 101398000.0,
+       "NavRate": 0.03,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2002",
+       "DetailName": "中鋼",
+       "Position": " ",
+       "Share": 5163000.0,
+       "Amount": 91643250.0,
+       "NavRate": 0.03,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3661",
+       "DetailName": "世芯-KY",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 4230000.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "3008",
+       "DetailName": "大立光",
+       "Position": " ",
+       "Share": 2000.0,
+       "Amount": 9510000.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "4958",
+       "DetailName": "臻鼎-KY",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 407500.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2382",
+       "DetailName": "廣達",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 276500.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "4551",
+       "DetailName": "智伸科",
+       "Position": " ",
+       "Share": 40000.0,
+       "Amount": 5280000.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2408",
+       "DetailName": "南亞科",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 369000.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2637",
+       "DetailName": "慧洋-KY",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 89900.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2360",
+       "DetailName": "致茂",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 1290000.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "1802",
+       "DetailName": "台玻",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 68200.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "5347",
+       "DetailName": "世界",
+       "Position": " ",
+       "Share": 1000.0,
+       "Amount": 126500.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      },
+      {
+       "TranDate": "2026-12-01T00:00:00",
+       "DetailCode": "2481",
+       "DetailName": "強茂",
+       "Position": " ",
+       "Share": 5000.0,
+       "Amount": 517500.0,
+       "NavRate": 0.0,
+       "MTH": "",
+       "EditTime": "2026-12-01T16:35:56"
+      }
+     ],
+     "EditDate": "2026-12-01T16:35:56"
+    }
+   ]
+  }
+ },
+ "price": {
+  "url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
+  "fetched_at": "2026-12-01T19:45:00+08:00",
+  "date": "2026-12-01",
+  "close": 23.48,
+  "previous_date": "2026-11-30",
+  "previous_close": 23.04
+ },
+ "assets": {
+  "url": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW",
+  "fetched_at": "2026-12-01T19:45:00+08:00",
+  "raw": [
+   {
+    "AssetCode": "NAV",
+    "AssetName": "淨資產",
+    "Value": 297323435795.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "OUT_UNIT",
+    "AssetName": "流通在外單位數",
+    "Value": 12645209000.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "P_UNIT",
+    "AssetName": "每單位淨值",
+    "Value": 23.51,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "GD",
+    "AssetName": "期貨(名目本金)",
+    "Value": 12734937600.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "ST",
+    "AssetName": "股票",
+    "Value": 270829101710.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "CASH",
+    "AssetName": "現金",
+    "Value": 28085837711.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "GDM",
+    "AssetName": "期貨保證金",
+    "Value": 8165057354.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "RP",
+    "AssetName": "附買回債券",
+    "Value": 7594214008.0,
+    "EditDate": "2026-12-01T16:35:56"
+   },
+   {
+    "AssetCode": "APAR",
+    "AssetName": "應收付證券款",
+    "Value": -13295562142.0,
+    "EditDate": "2026-12-01T16:35:56"
+   }
+  ]
+ }
+}
