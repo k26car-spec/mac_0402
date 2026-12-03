@@ -1,15 +1,15 @@
 {
- "last_attempt_at": "2026-12-02T21:04:57+08:00",
+ "last_attempt_at": "2026-12-04T01:15:54+08:00",
  "state": "ok",
  "message": "資料已通過驗證",
- "expected_basis_date": "2026-12-02",
- "latest_basis_date": "2026-12-02",
+ "expected_basis_date": "2026-12-03",
+ "latest_basis_date": "2026-12-03",
  "warnings": [],
- "last_success_at": "2026-12-02T21:04:57+08:00",
+ "last_success_at": "2026-12-04T01:15:54+08:00",
  "publish_time": "17:00",
  "data_current": true,
- "next_due_at": "2026-12-03T17:00:00+08:00",
+ "next_due_at": "2026-12-04T17:00:00+08:00",
  "issues": [],
  "closures": [],
- "data_version": "0f9468f49ed92b35"
+ "data_version": "c064a92172deb0de"
 }
