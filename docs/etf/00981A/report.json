@@ -1,7 +1,7 @@
 {
  "fund": "00981A",
  "name": "主動統一台股增長",
- "data_version": "cf6485eb530886ec",
+ "data_version": "df3c741f5f0a926f",
  "daily": {
   "2026-11-18": {
    "kind": "daily",
@@ -4974,7 +4974,7 @@
      "basis_date": "2026-12-01",
      "pcf_apply_date": "2026-12-02",
      "announced_at": "2026-12-01T16:35:56+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-01.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
@@ -5500,7 +5500,7 @@
      "basis_date": "2026-12-02",
      "pcf_apply_date": "2026-12-03",
      "announced_at": "2026-12-02T16:32:06+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-02.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
@@ -5510,7 +5510,7 @@
      "basis_date": "2026-12-01",
      "pcf_apply_date": "2026-12-02",
      "announced_at": "2026-12-01T16:35:56+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-01.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
@@ -6022,7 +6022,7 @@
      "basis_date": "2026-12-03",
      "pcf_apply_date": "2026-12-04",
      "announced_at": "2026-12-03T16:29:42+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-03.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
@@ -6032,7 +6032,7 @@
      "basis_date": "2026-12-02",
      "pcf_apply_date": "2026-12-03",
      "announced_at": "2026-12-02T16:32:06+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-02.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
@@ -6519,7 +6519,7 @@
      "basis_date": "2026-12-04",
      "pcf_apply_date": "2026-12-07",
      "announced_at": "2026-12-04T16:29:40+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-04.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
@@ -6529,9 +6529,453 @@
      "basis_date": "2026-12-03",
      "pcf_apply_date": "2026-12-04",
      "announced_at": "2026-12-03T16:29:42+08:00",
-     "fetched_at": "2026-12-07T12:13:46+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
      "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
      "snapshot": "etf/00981A/snapshots/2026-12-03.json",
+     "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
+     "assets_url": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW"
+    }
+   }
+  },
+  "2026-12-07": {
+   "kind": "daily",
+   "basis_date": "2026-12-07",
+   "start_date": "2026-12-04",
+   "comparable": true,
+   "reason": null,
+   "aum": {
+    "value": 262450516832.0,
+    "change_pct": -8.523271162134005
+   },
+   "nav": {
+    "value": 21.54,
+    "date": "2026-12-07",
+    "change_pct": -7.314974182444056
+   },
+   "units": {
+    "value": 12185709000.0,
+    "change_pct": -1.303991209317401
+   },
+   "price": {
+    "value": 21.3,
+    "date": "2026-12-07",
+    "previous_date": "2026-12-04",
+    "change_pct": -7.911802853437089
+   },
+   "premium": {
+    "value": -1.114206128133699,
+    "note": "2026-12-07 同日市價 ÷ 淨值 − 1"
+   },
+   "cash": {
+    "amount": 4945694532.0,
+    "ratio": 1.8844293361273283
+   },
+   "futures_margin": {
+    "amount": 7360232354.0,
+    "ratio": 2.80442669454198
+   },
+   "futures": [
+    {
+     "code": "TX",
+     "name": "台指期貨",
+     "month": "2026/12",
+     "side": "多單",
+     "contracts": 1533,
+     "notional": 11930112600.0,
+     "weight": 4.55
+    }
+   ],
+   "changes": {
+    "new": [],
+    "add": [],
+    "reduce": [],
+    "delete": [
+     {
+      "code": "3661",
+      "name": "世芯-KY",
+      "previous_shares": 1000,
+      "shares": 0,
+      "delta_shares": -1000,
+      "delta_lots": -1.0,
+      "change_pct": -100.0,
+      "previous_weight": 0.0,
+      "weight": 0
+     }
+    ]
+   },
+   "stock_count": 50,
+   "top10_weight": 70.22,
+   "top20_weight": 89.95,
+   "holdings": [
+    {
+     "code": "2330",
+     "name": "台積電",
+     "shares": 20216000,
+     "lots": 20216.0,
+     "weight": 16.48
+    },
+    {
+     "code": "2454",
+     "name": "聯發科",
+     "shares": 6576000,
+     "lots": 6576.0,
+     "weight": 9.33
+    },
+    {
+     "code": "2383",
+     "name": "台光電",
+     "shares": 5432000,
+     "lots": 5432.0,
+     "weight": 8.33
+    },
+    {
+     "code": "3017",
+     "name": "奇鋐",
+     "shares": 7732000,
+     "lots": 7732.0,
+     "weight": 7.57
+    },
+    {
+     "code": "3711",
+     "name": "日月光投控",
+     "shares": 27417000,
+     "lots": 27417.0,
+     "weight": 5.66
+    },
+    {
+     "code": "3037",
+     "name": "欣興",
+     "shares": 20843000,
+     "lots": 20843.0,
+     "weight": 5.64
+    },
+    {
+     "code": "6223",
+     "name": "旺矽",
+     "shares": 2813000,
+     "lots": 2813.0,
+     "weight": 4.78
+    },
+    {
+     "code": "3653",
+     "name": "健策",
+     "shares": 2639000,
+     "lots": 2639.0,
+     "weight": 4.62
+    },
+    {
+     "code": "2345",
+     "name": "智邦",
+     "shares": 8056000,
+     "lots": 8056.0,
+     "weight": 4.47
+    },
+    {
+     "code": "2308",
+     "name": "台達電",
+     "shares": 8106000,
+     "lots": 8106.0,
+     "weight": 3.34
+    },
+    {
+     "code": "2327",
+     "name": "國巨*",
+     "shares": 23519000,
+     "lots": 23519.0,
+     "weight": 3.23
+    },
+    {
+     "code": "3443",
+     "name": "創意",
+     "shares": 1177000,
+     "lots": 1177.0,
+     "weight": 2.9
+    },
+    {
+     "code": "2368",
+     "name": "金像電",
+     "shares": 9220000,
+     "lots": 9220.0,
+     "weight": 2.75
+    },
+    {
+     "code": "3665",
+     "name": "貿聯-KY",
+     "shares": 4539848,
+     "lots": 4539.848,
+     "weight": 2.59
+    },
+    {
+     "code": "6274",
+     "name": "台燿",
+     "shares": 7342000,
+     "lots": 7342.0,
+     "weight": 2.09
+    },
+    {
+     "code": "2303",
+     "name": "聯電",
+     "shares": 60392000,
+     "lots": 60392.0,
+     "weight": 2.0
+    },
+    {
+     "code": "6805",
+     "name": "富世達",
+     "shares": 1877000,
+     "lots": 1877.0,
+     "weight": 1.22
+    },
+    {
+     "code": "3189",
+     "name": "景碩",
+     "shares": 6155000,
+     "lots": 6155.0,
+     "weight": 1.22
+    },
+    {
+     "code": "6669",
+     "name": "緯穎",
+     "shares": 1582561,
+     "lots": 1582.561,
+     "weight": 0.87
+    },
+    {
+     "code": "5274",
+     "name": "信驊",
+     "shares": 206900,
+     "lots": 206.9,
+     "weight": 0.86
+    },
+    {
+     "code": "3231",
+     "name": "緯創",
+     "shares": 14258000,
+     "lots": 14258.0,
+     "weight": 0.85
+    },
+    {
+     "code": "2449",
+     "name": "京元電子",
+     "shares": 7956450,
+     "lots": 7956.45,
+     "weight": 0.55
+    },
+    {
+     "code": "8996",
+     "name": "高力",
+     "shares": 981000,
+     "lots": 981.0,
+     "weight": 0.44
+    },
+    {
+     "code": "6510",
+     "name": "精測",
+     "shares": 482000,
+     "lots": 482.0,
+     "weight": 0.44
+    },
+    {
+     "code": "2317",
+     "name": "鴻海",
+     "shares": 4637000,
+     "lots": 4637.0,
+     "weight": 0.38
+    },
+    {
+     "code": "3264",
+     "name": "欣銓",
+     "shares": 5027000,
+     "lots": 5027.0,
+     "weight": 0.3
+    },
+    {
+     "code": "6271",
+     "name": "同欣電",
+     "shares": 3510000,
+     "lots": 3510.0,
+     "weight": 0.26
+    },
+    {
+     "code": "2891",
+     "name": "中信金",
+     "shares": 9355000,
+     "lots": 9355.0,
+     "weight": 0.22
+    },
+    {
+     "code": "3533",
+     "name": "嘉澤",
+     "shares": 372000,
+     "lots": 372.0,
+     "weight": 0.22
+    },
+    {
+     "code": "2618",
+     "name": "長榮航",
+     "shares": 11951000,
+     "lots": 11951.0,
+     "weight": 0.2
+    },
+    {
+     "code": "6278",
+     "name": "台表科",
+     "shares": 2332000,
+     "lots": 2332.0,
+     "weight": 0.15
+    },
+    {
+     "code": "4979",
+     "name": "華星光",
+     "shares": 957000,
+     "lots": 957.0,
+     "weight": 0.11
+    },
+    {
+     "code": "6191",
+     "name": "精成科",
+     "shares": 3921000,
+     "lots": 3921.0,
+     "weight": 0.1
+    },
+    {
+     "code": "1560",
+     "name": "中砂",
+     "shares": 350000,
+     "lots": 350.0,
+     "weight": 0.1
+    },
+    {
+     "code": "6515",
+     "name": "穎崴",
+     "shares": 69000,
+     "lots": 69.0,
+     "weight": 0.09
+    },
+    {
+     "code": "8358",
+     "name": "金居",
+     "shares": 654000,
+     "lots": 654.0,
+     "weight": 0.07
+    },
+    {
+     "code": "2301",
+     "name": "光寶科",
+     "shares": 592000,
+     "lots": 592.0,
+     "weight": 0.05
+    },
+    {
+     "code": "2313",
+     "name": "華通",
+     "shares": 501000,
+     "lots": 501.0,
+     "weight": 0.04
+    },
+    {
+     "code": "2002",
+     "name": "中鋼",
+     "shares": 5163000,
+     "lots": 5163.0,
+     "weight": 0.03
+    },
+    {
+     "code": "6187",
+     "name": "萬潤",
+     "shares": 121000,
+     "lots": 121.0,
+     "weight": 0.03
+    },
+    {
+     "code": "1590",
+     "name": "亞德客-KY",
+     "shares": 78000,
+     "lots": 78.0,
+     "weight": 0.03
+    },
+    {
+     "code": "4551",
+     "name": "智伸科",
+     "shares": 140000,
+     "lots": 140.0,
+     "weight": 0.01
+    },
+    {
+     "code": "2360",
+     "name": "致茂",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    },
+    {
+     "code": "2481",
+     "name": "強茂",
+     "shares": 5000,
+     "lots": 5.0,
+     "weight": 0.0
+    },
+    {
+     "code": "4958",
+     "name": "臻鼎-KY",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    },
+    {
+     "code": "2408",
+     "name": "南亞科",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    },
+    {
+     "code": "2382",
+     "name": "廣達",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    },
+    {
+     "code": "5347",
+     "name": "世界",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    },
+    {
+     "code": "2637",
+     "name": "慧洋-KY",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    },
+    {
+     "code": "1802",
+     "name": "台玻",
+     "shares": 1000,
+     "lots": 1.0,
+     "weight": 0.0
+    }
+   ],
+   "sources": {
+    "end": {
+     "basis_date": "2026-12-07",
+     "pcf_apply_date": "2026-12-08",
+     "announced_at": "2026-12-07T16:28:13+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
+     "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
+     "snapshot": "etf/00981A/snapshots/2026-12-07.json",
+     "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
+     "assets_url": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW"
+    },
+    "start": {
+     "basis_date": "2026-12-04",
+     "pcf_apply_date": "2026-12-07",
+     "announced_at": "2026-12-04T16:29:40+08:00",
+     "fetched_at": "2026-12-07T23:35:49+08:00",
+     "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
+     "snapshot": "etf/00981A/snapshots/2026-12-04.json",
      "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
      "assets_url": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW"
     }
@@ -6540,40 +6984,40 @@
  },
  "cumulative": {
   "kind": "range",
-  "basis_date": "2026-12-04",
-  "start_date": "2026-12-02",
+  "basis_date": "2026-12-07",
+  "start_date": "2026-12-03",
   "comparable": true,
   "reason": null,
   "aum": {
-   "value": 286904134162.0,
-   "change_pct": 0.27873019710931146
+   "value": 262450516832.0,
+   "change_pct": -12.442953518339127
   },
   "nav": {
-   "value": 23.24,
-   "date": "2026-12-04",
-   "change_pct": 0.9556907037358675
+   "value": 21.54,
+   "date": "2026-12-07",
+   "change_pct": -10.807453416149071
   },
   "units": {
-   "value": 12346709000.0,
-   "change_pct": -0.6557662491836092
+   "value": 12185709000.0,
+   "change_pct": -1.8050382970301704
   },
   "price": {
-   "value": 23.13,
-   "date": "2026-12-04",
-   "previous_date": "2026-12-02",
-   "change_pct": 1.0043668122270866
+   "value": 21.3,
+   "date": "2026-12-07",
+   "previous_date": "2026-12-03",
+   "change_pct": -11.801242236024834
   },
   "premium": {
-   "value": -0.47332185886402867,
-   "note": "2026-12-04 同日市價 ÷ 淨值 − 1"
+   "value": -1.114206128133699,
+   "note": "2026-12-07 同日市價 ÷ 淨值 − 1"
   },
   "cash": {
-   "amount": 11487169610.0,
-   "ratio": 4.003835512357513
+   "amount": 4945694532.0,
+   "ratio": 1.8844293361273283
   },
   "futures_margin": {
-   "amount": 7903220954.0,
-   "ratio": 2.7546556542602687
+   "amount": 7360232354.0,
+   "ratio": 2.80442669454198
   },
   "futures": [
    {
@@ -6582,8 +7026,8 @@
     "month": "2026/12",
     "side": "多單",
     "contracts": 1533,
-    "notional": 12473101200.0,
-    "weight": 4.35
+    "notional": 11930112600.0,
+    "weight": 4.55
    }
   ],
   "changes": {
@@ -6597,7 +7041,7 @@
      "delta_lots": 592.0,
      "change_pct": null,
      "previous_weight": 0,
-     "weight": 0.04
+     "weight": 0.05
     }
    ],
    "add": [
@@ -6609,74 +7053,19 @@
      "delta_shares": 1856000,
      "delta_lots": 1856.0,
      "change_pct": 7.261061773796016,
-     "previous_weight": 5.04,
-     "weight": 5.53
-    },
-    {
-     "code": "3189",
-     "name": "景碩",
-     "previous_shares": 4811000,
-     "shares": 6155000,
-     "delta_shares": 1344000,
-     "delta_lots": 1344.0,
-     "change_pct": 27.935980045728538,
-     "previous_weight": 0.98,
-     "weight": 1.24
-    },
-    {
-     "code": "6278",
-     "name": "台表科",
-     "previous_shares": 1651000,
-     "shares": 2332000,
-     "delta_shares": 681000,
-     "delta_lots": 681.0,
-     "change_pct": 41.24772864930345,
-     "previous_weight": 0.11,
-     "weight": 0.15
+     "previous_weight": 5.01,
+     "weight": 5.66
     },
     {
      "code": "2449",
      "name": "京元電子",
-     "previous_shares": 7506450,
+     "previous_shares": 7806450,
      "shares": 7956450,
-     "delta_shares": 450000,
-     "delta_lots": 450.0,
-     "change_pct": 5.994844433786943,
-     "previous_weight": 0.51,
-     "weight": 0.56
-    },
-    {
-     "code": "3037",
-     "name": "欣興",
-     "previous_shares": 20432000,
-     "shares": 20843000,
-     "delta_shares": 411000,
-     "delta_lots": 411.0,
-     "change_pct": 2.0115505090054815,
-     "previous_weight": 5.42,
-     "weight": 5.72
-    },
-    {
-     "code": "2383",
-     "name": "台光電",
-     "previous_shares": 5165000,
-     "shares": 5432000,
-     "delta_shares": 267000,
-     "delta_lots": 267.0,
-     "change_pct": 5.169409486931268,
-     "previous_weight": 7.55,
-     "weight": 8.46
-    },
-    {
-     "code": "4551",
-     "name": "智伸科",
-     "previous_shares": 40000,
-     "shares": 140000,
-     "delta_shares": 100000,
-     "delta_lots": 100.0,
-     "change_pct": 250.0,
-     "previous_weight": 0.0,
-     "weight": 0.01
+     "delta_shares": 150000,
+     "delta_lots": 150.0,
+     "change_pct": 1.9214880003074382,
+     "previous_weight": 0.54,
+     "weight": 0.55
     },
     {
      "code": "3443",
@@ -6686,8 +7075,8 @@
      "delta_shares": 82000,
      "delta_lots": 82.0,
      "change_pct": 7.488584474885844,
-     "previous_weight": 2.44,
-     "weight": 2.76
+     "previous_weight": 2.42,
+     "weight": 2.9
     }
    ],
    "reduce": [
@@ -6699,199 +7088,188 @@
      "delta_shares": -666000,
      "delta_lots": -666.0,
      "change_pct": -29.618942959519444,
-     "previous_weight": 1.22,
-     "weight": 0.85
+     "previous_weight": 1.23,
+     "weight": 0.87
     }
    ],
    "delete": [
     {
-     "code": "3105",
-     "name": "穩懋",
-     "previous_shares": 853000,
+     "code": "3661",
+     "name": "世芯-KY",
+     "previous_shares": 1000,
      "shares": 0,
-     "delta_shares": -853000,
-     "delta_lots": -853.0,
+     "delta_shares": -1000,
+     "delta_lots": -1.0,
      "change_pct": -100.0,
-     "previous_weight": 0.17,
-     "weight": 0
-    },
-    {
-     "code": "8046",
-     "name": "南電",
-     "previous_shares": 690000,
-     "shares": 0,
-     "delta_shares": -690000,
-     "delta_lots": -690.0,
-     "change_pct": -100.0,
-     "previous_weight": 0.18,
+     "previous_weight": 0.0,
      "weight": 0
     }
    ]
   },
-  "stock_count": 51,
-  "top10_weight": 69.47,
-  "top20_weight": 89.06,
+  "stock_count": 50,
+  "top10_weight": 70.22,
+  "top20_weight": 89.95,
   "holdings": [
    {
     "code": "2330",
     "name": "台積電",
     "shares": 20216000,
     "lots": 20216.0,
-    "weight": 15.92
+    "weight": 16.48
    },
    {
     "code": "2454",
     "name": "聯發科",
     "shares": 6576000,
     "lots": 6576.0,
-    "weight": 8.82
+    "weight": 9.33
    },
    {
     "code": "2383",
     "name": "台光電",
     "shares": 5432000,
     "lots": 5432.0,
-    "weight": 8.46
+    "weight": 8.33
    },
    {
     "code": "3017",
     "name": "奇鋐",
     "shares": 7732000,
     "lots": 7732.0,
-    "weight": 7.69
-   },
-   {
-    "code": "3037",
-    "name": "欣興",
-    "shares": 20843000,
-    "lots": 20843.0,
-    "weight": 5.72
+    "weight": 7.57
    },
    {
     "code": "3711",
     "name": "日月光投控",
     "shares": 27417000,
     "lots": 27417.0,
-    "weight": 5.53
+    "weight": 5.66
+   },
+   {
+    "code": "3037",
+    "name": "欣興",
+    "shares": 20843000,
+    "lots": 20843.0,
+    "weight": 5.64
    },
    {
     "code": "6223",
     "name": "旺矽",
     "shares": 2813000,
     "lots": 2813.0,
-    "weight": 4.86
+    "weight": 4.78
    },
    {
     "code": "3653",
     "name": "健策",
     "shares": 2639000,
     "lots": 2639.0,
-    "weight": 4.69
+    "weight": 4.62
    },
    {
     "code": "2345",
     "name": "智邦",
     "shares": 8056000,
     "lots": 8056.0,
-    "weight": 4.39
+    "weight": 4.47
    },
    {
     "code": "2308",
     "name": "台達電",
     "shares": 8106000,
     "lots": 8106.0,
-    "weight": 3.39
+    "weight": 3.34
    },
    {
     "code": "2327",
     "name": "國巨*",
     "shares": 23519000,
     "lots": 23519.0,
-    "weight": 3.15
-   },
-   {
-    "code": "2368",
-    "name": "金像電",
-    "shares": 9220000,
-    "lots": 9220.0,
-    "weight": 2.79
+    "weight": 3.23
    },
    {
     "code": "3443",
     "name": "創意",
     "shares": 1177000,
     "lots": 1177.0,
-    "weight": 2.76
+    "weight": 2.9
+   },
+   {
+    "code": "2368",
+    "name": "金像電",
+    "shares": 9220000,
+    "lots": 9220.0,
+    "weight": 2.75
    },
    {
     "code": "3665",
     "name": "貿聯-KY",
     "shares": 4539848,
     "lots": 4539.848,
-    "weight": 2.63
+    "weight": 2.59
    },
    {
     "code": "6274",
     "name": "台燿",
     "shares": 7342000,
     "lots": 7342.0,
-    "weight": 2.12
+    "weight": 2.09
    },
    {
     "code": "2303",
     "name": "聯電",
     "shares": 60392000,
     "lots": 60392.0,
-    "weight": 1.93
+    "weight": 2.0
    },
    {
     "code": "6805",
     "name": "富世達",
     "shares": 1877000,
     "lots": 1877.0,
-    "weight": 1.24
+    "weight": 1.22
    },
    {
     "code": "3189",
     "name": "景碩",
     "shares": 6155000,
     "lots": 6155.0,
-    "weight": 1.24
-   },
-   {
-    "code": "5274",
-    "name": "信驊",
-    "shares": 206900,
-    "lots": 206.9,
-    "weight": 0.88
+    "weight": 1.22
    },
    {
     "code": "6669",
     "name": "緯穎",
     "shares": 1582561,
     "lots": 1582.561,
-    "weight": 0.85
+    "weight": 0.87
+   },
+   {
+    "code": "5274",
+    "name": "信驊",
+    "shares": 206900,
+    "lots": 206.9,
+    "weight": 0.86
    },
    {
     "code": "3231",
     "name": "緯創",
     "shares": 14258000,
     "lots": 14258.0,
-    "weight": 0.82
+    "weight": 0.85
    },
    {
     "code": "2449",
     "name": "京元電子",
     "shares": 7956450,
     "lots": 7956.45,
-    "weight": 0.56
+    "weight": 0.55
    },
    {
     "code": "8996",
     "name": "高力",
     "shares": 981000,
     "lots": 981.0,
-    "weight": 0.45
+    "weight": 0.44
    },
    {
     "code": "6510",
@@ -6905,7 +7283,7 @@
     "name": "鴻海",
     "shares": 4637000,
     "lots": 4637.0,
-    "weight": 0.36
+    "weight": 0.38
    },
    {
     "code": "3264",
@@ -6919,28 +7297,28 @@
     "name": "同欣電",
     "shares": 3510000,
     "lots": 3510.0,
-    "weight": 0.27
-   },
-   {
-    "code": "3533",
-    "name": "嘉澤",
-    "shares": 372000,
-    "lots": 372.0,
-    "weight": 0.21
+    "weight": 0.26
    },
    {
     "code": "2891",
     "name": "中信金",
     "shares": 9355000,
     "lots": 9355.0,
-    "weight": 0.21
+    "weight": 0.22
+   },
+   {
+    "code": "3533",
+    "name": "嘉澤",
+    "shares": 372000,
+    "lots": 372.0,
+    "weight": 0.22
    },
    {
     "code": "2618",
     "name": "長榮航",
     "shares": 11951000,
     "lots": 11951.0,
-    "weight": 0.19
+    "weight": 0.2
    },
    {
     "code": "6278",
@@ -6964,17 +7342,17 @@
     "weight": 0.1
    },
    {
-    "code": "6515",
-    "name": "穎崴",
-    "shares": 69000,
-    "lots": 69.0,
-    "weight": 0.09
-   },
-   {
     "code": "1560",
     "name": "中砂",
     "shares": 350000,
     "lots": 350.0,
+    "weight": 0.1
+   },
+   {
+    "code": "6515",
+    "name": "穎崴",
+    "shares": 69000,
+    "lots": 69.0,
     "weight": 0.09
    },
    {
@@ -6989,7 +7367,7 @@
     "name": "光寶科",
     "shares": 592000,
     "lots": 592.0,
-    "weight": 0.04
+    "weight": 0.05
    },
    {
     "code": "2313",
@@ -6999,17 +7377,17 @@
     "weight": 0.04
    },
    {
-    "code": "6187",
-    "name": "萬潤",
-    "shares": 121000,
-    "lots": 121.0,
-    "weight": 0.03
-   },
-   {
     "code": "2002",
     "name": "中鋼",
     "shares": 5163000,
     "lots": 5163.0,
+    "weight": 0.03
+   },
+   {
+    "code": "6187",
+    "name": "萬潤",
+    "shares": 121000,
+    "lots": 121.0,
     "weight": 0.03
    },
    {
@@ -7025,13 +7403,6 @@
     "shares": 140000,
     "lots": 140.0,
     "weight": 0.01
-   },
-   {
-    "code": "3661",
-    "name": "世芯-KY",
-    "shares": 1000,
-    "lots": 1.0,
-    "weight": 0.0
    },
    {
     "code": "2360",
@@ -7092,22 +7463,22 @@
   ],
   "sources": {
    "end": {
-    "basis_date": "2026-12-04",
-    "pcf_apply_date": "2026-12-07",
-    "announced_at": "2026-12-04T16:29:40+08:00",
-    "fetched_at": "2026-12-07T12:13:46+08:00",
+    "basis_date": "2026-12-07",
+    "pcf_apply_date": "2026-12-08",
+    "announced_at": "2026-12-07T16:28:13+08:00",
+    "fetched_at": "2026-12-07T23:35:49+08:00",
     "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
-    "snapshot": "etf/00981A/snapshots/2026-12-04.json",
+    "snapshot": "etf/00981A/snapshots/2026-12-07.json",
     "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
     "assets_url": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW"
    },
    "start": {
-    "basis_date": "2026-12-02",
-    "pcf_apply_date": "2026-12-03",
-    "announced_at": "2026-12-02T16:32:06+08:00",
-    "fetched_at": "2026-12-07T12:13:46+08:00",
+    "basis_date": "2026-12-03",
+    "pcf_apply_date": "2026-12-04",
+    "announced_at": "2026-12-03T16:29:42+08:00",
+    "fetched_at": "2026-12-07T23:35:49+08:00",
     "pcf_url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
-    "snapshot": "etf/00981A/snapshots/2026-12-02.json",
+    "snapshot": "etf/00981A/snapshots/2026-12-03.json",
     "price_url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
     "assets_url": "https://www.ezmoney.com.tw/ETF/Fund/Info?fundCode=49YTW"
    }
