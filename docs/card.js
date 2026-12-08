@@ -66,6 +66,6 @@
       line.style.cssText += ';border-left:5px solid #2563eb;padding-left:10px;color:#1e3a8a';
   }
   const panel = document.getElementById('market-panel');
-  const put = () => { if (!panel.contains(card)) panel.prepend(plain, card); };
+  const put = () => { if (!panel.contains(card)) panel.prepend(...(plain.children.length ? [plain] : []), card); };  // 當天沒有白話重點就不顯示空框
   new MutationObserver(put).observe(panel, { childList: true }); put();
 })();
