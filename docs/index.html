@@ -768,8 +768,16 @@
             }));
             const lineColor = hist[hist.length - 1].close >= hist[0].close ? '#dc2626' : '#16a34a';
             const points = xy.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-            const dots = xy.map((p, i) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${lineColor}"/>
-                <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" font-size="10" fill="#334155" text-anchor="middle">${hist[i].close.toLocaleString()}</text>`).join('');
+            // 只標第一天、最後一天、最高、最低，避免數字互相重疊；其他點滑鼠移上去看
+            const iMax = vals.indexOf(max), iMin = vals.indexOf(min), last = hist.length - 1;
+            const keep = new Set([0, last, iMax, iMin]);
+            const dots = xy.map((p, i) => {
+                const full = `${hist[i].date} ${hist[i].close.toLocaleString()}`;
+                const anchor = i === 0 ? 'start' : i === last ? 'end' : 'middle';
+                const ly = i === iMin ? p.y + 16 : p.y - 8;
+                const label = keep.has(i) ? `<text x="${p.x.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="${i === iMax || i === iMin ? 700 : 400}" fill="#334155" text-anchor="${anchor}">${Math.round(hist[i].close).toLocaleString()}</text>` : '';
+                return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${lineColor}"><title>${full}</title></circle>${label}`;
+            }).join('');
             const labels = hist.map((p, i) => `<text x="${xy[i].x.toFixed(1)}" y="${h - 6}" font-size="10" fill="#94a3b8" text-anchor="middle">${p.date}</text>`).join('');
             return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:150px;"><polyline points="${points}" fill="none" stroke="${lineColor}" stroke-width="2"/>${dots}${labels}</svg>`;
         };
