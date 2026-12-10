@@ -755,7 +755,7 @@
                 <div style="padding:16px;">${inner}</div>
             </div>`;
 
-        const lineChartSVG = (hist) => {
+        const lineChartSVG = (hist, ohlcv) => {
             if (!hist || hist.length < 2) return `<div style="font-size:13px;color:#94a3b8;text-align:center;padding:20px;">尚無足夠的歷史收盤資料</div>`;
             const w = 600, h = 150, pad = 26;
             const vals = hist.map(p => p.close);
@@ -773,10 +773,17 @@
             const keep = new Set([0, last, iMax, iMin]);
             const dots = xy.map((p, i) => {
                 const full = `${hist[i].date} ${hist[i].close.toLocaleString()}`;
+                // 圓點依當天漲跌：紅漲綠跌、持平灰。第一天的前收從 ohlcv 找
+                let prev = i > 0 ? vals[i - 1] : undefined;
+                if (prev === undefined && Array.isArray(ohlcv)) {
+                    const k = ohlcv.findIndex(r => r[0].slice(5).replace('-', '/') === hist[0].date);
+                    if (k > 0) prev = ohlcv[k - 1][4];
+                }
+                const dotColor = prev === undefined || vals[i] === prev ? '#94a3b8' : vals[i] > prev ? '#dc2626' : '#16a34a';
                 const anchor = i === 0 ? 'start' : i === last ? 'end' : 'middle';
                 const ly = i === iMin ? p.y + 16 : p.y - 8;
                 const label = keep.has(i) ? `<text x="${p.x.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10" font-weight="${i === iMax || i === iMin ? 700 : 400}" fill="#334155" text-anchor="${anchor}">${Math.round(hist[i].close).toLocaleString()}</text>` : '';
-                return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${lineColor}"><title>${full}</title></circle>${label}`;
+                return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${dotColor}"><title>${full}</title></circle>${label}`;
             }).join('');
             const labels = hist.map((p, i) => `<text x="${xy[i].x.toFixed(1)}" y="${h - 6}" font-size="10" fill="#94a3b8" text-anchor="middle">${p.date}</text>`).join('');
             return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:150px;"><polyline points="${points}" fill="none" stroke="${lineColor}" stroke-width="2"/>${dots}${labels}</svg>`;
@@ -868,7 +875,7 @@
 
         ${sectionCard('二', '資金面背離（三大法人買賣超）', institutionalBars(d.institutional_net))}
 
-        ${sectionCard('三', '技術分析（加權指數近期走勢）', lineChartSVG(d.index_history))}
+        ${sectionCard('三', '技術分析（加權指數近期走勢）', lineChartSVG(d.index_history, d.ohlcv))}
 
         ${sectionCard('四', '成交量分析', volumeBars(d.volume_history))}
 
