@@ -2,7 +2,7 @@
  "fund": "00981A",
  "basis_date": "2026-12-07",
  "previous_trading_date": "2026-12-04",
- "fetched_at": "2026-12-11T10:33:48+08:00",
+ "fetched_at": "2026-12-11T23:04:13+08:00",
  "pcf": {
   "url": "https://www.ezmoney.com.tw/ETF/Transaction/PCF?fundCode=49YTW",
   "query_date": "2026-12-08",
@@ -682,7 +682,7 @@
  },
  "price": {
   "url": "https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=20261201&stockNo=00981A",
-  "fetched_at": "2026-12-11T10:33:48+08:00",
+  "fetched_at": "2026-12-11T23:04:13+08:00",
   "date": "2026-12-07",
   "close": 21.3,
   "previous_date": "2026-12-04",
