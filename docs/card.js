@@ -13,6 +13,20 @@
   }
   card.append(el('div', '觀察點位', 'font-weight:800;margin-top:12px'));
   for (const [k, v] of Object.entries(d.levels)) card.append(el('div', `${k}：${v.toLocaleString()}`, 'font-size:13px'));
+  if (d.us && d.us.dxy !== undefined) {  // 美國指標：只列示。台股紅漲綠跌，這裡沿用同色
+    const c = v => (v > 0 ? 'color:#dc2626' : v < 0 ? 'color:#16a34a' : 'color:#64748b');
+    card.append(el('div', `美國指標（${d.us.sox_date.slice(4, 6)}/${d.us.sox_date.slice(6)} 收盤）`, 'font-weight:800;margin-top:12px'));
+    for (const [name, text, v] of [
+      ['美元指數', `${d.us.dxy.toFixed(2)}（${d.us.dxy_pct >= 0 ? '+' : ''}${d.us.dxy_pct.toFixed(2)}%）`, d.us.dxy_pct],
+      ['美債10年殖利率', `${d.us.us10y.toFixed(3)}%（${d.us.us10y_bp >= 0 ? '+' : ''}${d.us.us10y_bp.toFixed(1)} bp）`, d.us.us10y_bp],
+      ['VIX 恐慌指數', `${d.us.vix.toFixed(2)}（${d.us.vix_chg >= 0 ? '+' : ''}${d.us.vix_chg.toFixed(2)}）`, d.us.vix_chg],
+      ['費半', `${d.us.sox >= 0 ? '+' : ''}${d.us.sox.toFixed(2)}%`, d.us.sox],
+    ]) {
+      const row = el('div', `${name}：`, 'font-size:13px');
+      row.append(el('span', text, c(v) + ';font-weight:700'));
+      card.append(row);
+    }
+  }
   card.append(el('div', `公股來源：${d.gov.source}。規則門檻為暫定值，僅描述數據型態，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin-top:8px'));
   // 白話重點（只適用 20261207，手寫內容）
   const plain = el('div', '', 'background:#fff;border:2px dashed #2563eb;border-radius:16px;padding:20px;margin-bottom:20px;color:#1e293b;line-height:1.8;font-size:14px');

@@ -1024,7 +1024,7 @@
                 <div style="font-size:12px;margin-top:4px;">${formatChg(data.change)}</div>
             </div>
             <div style="background:#1e293b;border-radius:12px;padding:14px 10px;text-align:center;color:#fff;">
-                <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:700;">單位淨值</div>
+                <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:700;">收盤價</div>
                 <div style="font-size:clamp(16px,2.5vw,22px);font-weight:900;">${data.price || '--'}</div>
                 <div style="font-size:12px;margin-top:4px;">${formatChg(data.price_change || data.change)}</div>
             </div>
@@ -1187,7 +1187,7 @@ tr:nth-child(even) td{background:#fafafa}
       <div style="font-size:11px;margin-top:3px;font-weight:600;color:${chgColor(data.change)}">${data.change||'--'}</div>
     </td>
     <td style="width:25%;border:1.5px solid #e5e7eb;padding:10px 8px;text-align:center;background:#f8fafc;border-top:1.5px solid #e5e7eb;">
-      <div style="font-size:10px;color:#9ca3af;font-weight:700;text-transform:uppercase;margin-bottom:4px;">單位淨值</div>
+      <div style="font-size:10px;color:#9ca3af;font-weight:700;text-transform:uppercase;margin-bottom:4px;">收盤價</div>
       <div style="font-size:18px;font-weight:900;color:#1e1b4b;">${data.price||'--'}</div>
       <div style="font-size:11px;margin-top:3px;font-weight:600;color:${chgColor(data.change)}">${data.change||'--'}</div>
     </td>
