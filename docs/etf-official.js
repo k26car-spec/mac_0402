@@ -165,8 +165,7 @@
             `${i + 1}. <b>${esc(h.name)}</b> <span style="color:${GRAY};font-size:11px;">${esc(h.code)}</span>`,
             lots(h.lots), `${h.weight.toFixed(2)}%`]);
         const heads = ['股票', '持股張數（張）', '持股權重'];
-        const holdings = section(`前十大股票持股｜合計 ${r.top10_weight.toFixed(2)}%`, '#6d28d9', table(heads, holdingRows(r.holdings.slice(0, 10)), '無資料'))
-            + section(`前二十大股票持股｜合計 ${r.top20_weight.toFixed(2)}%`, '#7c3aed', table(heads, holdingRows(r.holdings.slice(0, 20)), '無資料'))
+        const holdings = ''   // 前十大／前二十大表已移除（前二十大改由 etf-cost.js 的成本表呈現，含張數與權重）
             + `<details class="no-print" style="margin-bottom:14px;"><summary style="cursor:pointer;font-size:13px;font-weight:700;">完整股票清單（${r.stock_count} 檔，含權重 0.00%）</summary>${table(heads, holdingRows(r.holdings), '無資料')}</details>`;
 
         panel.innerHTML = `

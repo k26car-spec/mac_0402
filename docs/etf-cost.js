@@ -17,6 +17,12 @@
     const box = el('div', '', 'margin-bottom:14px;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px #0001;background:#fff');
     box.id = 'cost-section';
     box.append(el('div', `前二十大持股｜估算成本與未實現損益（成本資料基準日 ${d.latest_date}）`, 'background:#7c3aed;color:#fff;padding:12px 16px;font-weight:900;font-size:15px'));
+    const meta = el('div', '', 'display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 16px;font-size:12px;color:#475569;background:#f5f3ff;border-bottom:1px solid #e9d5ff');
+    for (const [k, v] of [['成本估算起算日', d.start_date], ['持股與股價基準日', d.latest_date], ['資料更新時間', d.generated_at]]) {
+      const s = el('span'); s.append(el('span', k + '：'), el('b', v, 'color:#1e293b')); meta.append(s);
+    }
+    box.append(meta);
+    if (d.warning) box.append(el('div', `⚠️ ${d.warning}`, 'background:#fee2e2;color:#991b1b;padding:8px 16px;font-size:12px;font-weight:700'));
     if (latestBasis && latestBasis > d.latest_date)
       box.append(el('div', `⚠️ 成本表只更新到 ${d.latest_date}，上方持股資料已是 ${latestBasis}，兩者不是同一天。`, 'background:#fef3c7;color:#92400e;padding:8px 16px;font-size:12px;font-weight:700'));
     let cost = 0, val = 0, w = 0;
@@ -64,7 +70,7 @@
       '① 成本是估算，不是投信公布的真實成交價。方法：每天持股股數增加，視為以當天收盤價買進並併入平均；股數減少則平均成本不變（移動平均法）。實際成交價與收盤價會有差異，差距大小無法從公開資料得知。',
       `② 可追溯起算日是 ${d.start_date}（投信官網最早有持股清單的日期），共 ${d.snapshots} 個交易日、已和證交所交易日曆逐日核對，沒有缺日。更早沒有資料。`,
       '③ 起算日當天已持有的部位，真實成本不明，這裡暫以當天收盤價代入，不是真實買進成本；「起始部位占比」是它占目前持股的上限，占比越小影響越小，0% 代表目前部位完全來自起算日之後的買進。',
-      '④ 價格與張數都換算到「目前股數基準」（已處理國巨、緯穎、信驊、京元電等分割／配股），所以貿聯-KY、緯穎的張數可能與上方官方表差在小數；已用證交所、櫃買官方原始收盤價逐日對帳。未計入現金股利，也未扣手續費與證交稅。',
+      '④ 價格與張數都換算到「目前股數基準」（已處理國巨、緯穎、信驊、京元電等分割／配股），貿聯-KY、緯穎這類有配股的股票，張數可能出現小數；已用證交所、櫃買官方原始收盤價逐日對帳。未計入現金股利，也未扣手續費與證交稅。',
       `⑤ 資料來源：統一投信每日持股清單、證交所／櫃買收盤價；計算時間 ${d.generated_at}。僅描述數據，不是投資建議。點任一檔可展開每日加減碼明細。`]) note.append(el('div', line));
     box.append(note);
     return box;
@@ -84,7 +90,13 @@
       }
       if (panel.querySelector('#cost-section') || !anchor.isConnected) return;
       anchor.before(build(cached.d, cached.latest));
-    } catch (e) { console.error('成本表載入失敗', e); }
+    } catch (e) {
+      console.error('成本表載入失敗', e);
+      if (!panel.querySelector('#cost-section') && anchor.isConnected) {
+        const box = el('div', '成本表暫時無法載入（資料檔讀取失敗），請稍後重新整理。', 'margin-bottom:14px;padding:16px;border-radius:14px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700');
+        box.id = 'cost-section'; anchor.before(box);
+      }
+    }
   }
   window.addEventListener('DOMContentLoaded', () => {
     const panel = document.getElementById('summary-panel');
