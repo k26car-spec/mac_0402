@@ -1,0 +1,97 @@
+{
+ "generated_at": "2026-12-23 14:51",
+ "first_prediction_date": "2026-12-23",
+ "n_predictions": 5,
+ "stats": {
+  "horizon:1d": {
+   "n": 1,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 1,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "tag:direction": {
+   "n": 1,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 1,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "all": {
+   "n": 5,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 5,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "horizon:5d": {
+   "n": 2,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 2,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "tag:warning": {
+   "n": 2,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 2,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "tag:flow": {
+   "n": 1,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 1,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "horizon:20d": {
+   "n": 2,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 2,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  },
+  "tag:level": {
+   "n": 1,
+   "成立": 0,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 1,
+   "resolved": 0,
+   "hit_rate_pct": null,
+   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
+  }
+ },
+ "warnings": {
+  "n_resolved": 0,
+  "hits": 0,
+  "false_alarms": 0,
+  "big_drop_days_tracked": 0,
+  "missed_warnings": [],
+  "note": "大跌日＝單日跌幅≥3% 且在第一筆預測之後；漏報＝前 10 天內沒有任何涵蓋該日的預警預測"
+ },
+ "recent_reviews": [],
+ "caveat": "命中率需已判定 10 筆以上才顯示；樣本小時只作紀錄，不能當作預測能力的證明。"
+}

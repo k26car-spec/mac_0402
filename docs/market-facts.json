@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at": "2026-12-23 22:42",
+ "generated_at": "2026-12-23 22:45",
  "facts_days": 62,
  "facts_range": [
   "2026-09-22",
@@ -449,29 +449,29 @@
    {
     "name": "S&P500",
     "asof": "2026-12-23",
-    "last": 7327.1099,
-    "since_start_pct": -4.92,
-    "chg5d_pct": 6.29,
-    "drawdown_from_120d_high_pct": -6.29,
-    "chg1d_pct": -0.3
+    "last": 7344.8198,
+    "since_start_pct": -4.69,
+    "chg5d_pct": 6.55,
+    "drawdown_from_120d_high_pct": -6.06,
+    "chg1d_pct": -0.06
    },
    {
     "name": "NASDAQ",
     "asof": "2026-12-23",
-    "last": 24771.8242,
-    "since_start_pct": -8.03,
-    "chg5d_pct": 7.21,
-    "drawdown_from_120d_high_pct": -10.25,
-    "chg1d_pct": -0.98
+    "last": 24862.3125,
+    "since_start_pct": -7.7,
+    "chg5d_pct": 7.6,
+    "drawdown_from_120d_high_pct": -9.92,
+    "chg1d_pct": -0.62
    },
    {
     "name": "費城半導體",
     "asof": "2026-12-23",
-    "last": 9587.585,
-    "since_start_pct": -23.51,
-    "chg5d_pct": 8.45,
-    "drawdown_from_120d_high_pct": -27.46,
-    "chg1d_pct": -5.31
+    "last": 9657.7979,
+    "since_start_pct": -22.95,
+    "chg5d_pct": 9.25,
+    "drawdown_from_120d_high_pct": -26.93,
+    "chg1d_pct": -4.62
    },
    {
     "name": "韓國KOSPI",
@@ -494,11 +494,11 @@
    {
     "name": "美元指數",
     "asof": "2026-12-23",
-    "last": 106.42,
-    "since_start_pct": 5.06,
-    "chg5d_pct": 0.66,
-    "drawdown_from_120d_high_pct": -0.19,
-    "chg1d_pct": 0.24
+    "last": 106.395,
+    "since_start_pct": 5.04,
+    "chg5d_pct": 0.64,
+    "drawdown_from_120d_high_pct": -0.21,
+    "chg1d_pct": 0.22
    },
    {
     "name": "美債10年殖利率(%)",
@@ -512,11 +512,11 @@
    {
     "name": "美元兌新台幣",
     "asof": "2026-12-23",
-    "last": 33.06,
-    "since_start_pct": 4.0,
-    "chg5d_pct": -0.13,
-    "drawdown_from_120d_high_pct": -0.39,
-    "chg1d_pct": 0.13
+    "last": 33.055,
+    "since_start_pct": 3.98,
+    "chg5d_pct": -0.15,
+    "drawdown_from_120d_high_pct": -0.4,
+    "chg1d_pct": 0.12
    }
   ],
   "note": "共同起算日＝台股最近第 60 個交易日；國際市場資料來自 Yahoo（非官方），各市場收盤日期不同（asof）；殖利率與匯率列的是水準變化百分比，不是 bp"
