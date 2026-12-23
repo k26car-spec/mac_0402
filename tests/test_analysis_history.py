@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import analysis_history as ah
 
-FIX = json.loads((ROOT / 'tests' / 'fixtures' / 'market_with_insight.json').read_text())
+FIX = json.loads((ROOT / 'tests' / 'market_fixtures' / 'market_with_insight.json').read_text())
 
 def facts(rows):
     """rows: {日期: (close, low, high, foreign, oi, margin_bal, margin_chg, turnover)}"""
