@@ -69,8 +69,12 @@ def refresh_taiex_ohlc(months):
 
 
 # ───────── 單日事實 ─────────
-def collect_day(day, heavy=True):
+sectors_on = lambda v: bool(v)
+
+
+def collect_day(day, heavy=True, sectors=True, oi_map=None, conc=None):
     """day: YYYY-MM-DD。每個來源各自 try，失敗或尚未公布就記進 missing，絕不估算。"""
+    conc = heavy if conc is None else conc
     ymd = day.replace('-', ''); f = {'date': day, 'collected_at': dt.datetime.now(TPE).strftime('%Y-%m-%d %H:%M'), 'missing': {}, 'sources': {}}
     def part(name, fn):
         try: f[name] = fn()
@@ -92,6 +96,9 @@ def collect_day(day, heavy=True):
         if 'balance' not in out: raise ValueError('融資金額尚未公布')
         return out
     def tx_oi():
+        if oi_map is not None:
+            if day not in oi_map: raise ValueError('期交所尚未公布')
+            return oi_map[day]
         d = f'{day[:4]}/{day[5:7]}/{day[8:]}'
         body = urllib.parse.urlencode({'queryStartDate': d, 'queryEndDate': d, 'commodityId': 'TXF'}).encode()
         rows = [r for r in csv.DictReader(io.StringIO(fetch('https://www.taifex.com.tw/cht/3/futContractsDateDown', body, 'cp950'))) if r['身份別'].startswith('外資')]
@@ -119,7 +126,7 @@ def collect_day(day, heavy=True):
         if not closes: raise ValueError('全市場收盤行情尚未公布')
         br['ew_return_pct'] = round(sum(rets) / len(rets), 3); br['ew_median_pct'] = round(statistics.median(rets), 3); br['n_stocks'] = len(rets)
         return br, closes
-    def sectors():
+    def sectors_fn():
         j = twse(f'afterTrading/MI_INDEX?date={ymd}&type=IND&response=json')
         if j.get('date') != ymd: raise ValueError('類股指數日期不符')
         want = ['發行量加權股價指數', '未含金融指數', '未含電子指數', '未含金融電子指數', '臺灣50指數', '臺灣中型100指數', '小型股300指數', '寶島股價指數',
@@ -129,7 +136,9 @@ def collect_day(day, heavy=True):
             try: return num(s)
             except ValueError: return None   # '--'＝該指數當天沒資料，略過這一個，不連累其他
         return {n: {'close': numo(rows[n][1]), 'pct': numo(rows[n][4])} for n in want if n in rows and numo(rows[n][1]) is not None and numo(rows[n][4]) is not None}
-    part('flows', flows); part('margin', margin); part('tx_foreign_oi', tx_oi); part('sectors', sectors)
+    part('flows', flows); part('margin', margin); part('tx_foreign_oi', tx_oi)
+    if sectors_on(sectors): part('sectors', sectors_fn)
+    else: f['sectors'] = None   # 久遠歷史不抓類股指數（回測用不到），不算缺漏
     closes = {}
     try:
         f['breadth'], closes = market()
@@ -138,6 +147,21 @@ def collect_day(day, heavy=True):
     ohlc = rjson(HIST / 'taiex_ohlc.json', {})
     f['taiex'] = {'open': ohlc[day][0], 'high': ohlc[day][1], 'low': ohlc[day][2], 'close': ohlc[day][3], 'turnover': ohlc[day][4]} if day in ohlc else None
     if f['taiex'] is None: f['missing']['taiex'] = '加權指數日K尚未公布'
+    if conc:
+        def inst_conc():
+            j = twse(f'fund/T86?date={ymd}&selectType=ALL&response=json')
+            if j.get('date') != ymd: raise ValueError('法人個股買賣超日期不符')
+            if not closes: raise ValueError('缺收盤價')
+            net, fo = {}, {}
+            for r in j['data']:
+                c = r[0].strip()
+                if COMMON.match(c) and c in closes: net[c] = num(r[18]) * closes[c] / 1e8; fo[c] = num(r[4]) * closes[c] / 1e8
+            pos = sorted((v for v in net.values() if v > 0), reverse=True); neg = sorted((-v for v in net.values() if v < 0), reverse=True)
+            sp, sn = sum(pos), sum(neg)
+            return {'n_net_buy': len(pos), 'n_net_sell': len(neg), 'gross_buy': round(sp, 1), 'gross_sell': round(sn, 1),
+                    'top10_buy_share_pct': round(sum(pos[:10]) / sp * 100, 1) if sp else None, 'top10_sell_share_pct': round(sum(neg[:10]) / sn * 100, 1) if sn else None,
+                    'foreign_tsmc_net': round(fo.get('2330', 0.0), 1), 'note': '三大法人個股買賣超（億元，普通股）；只是法人買賣集中程度的輔助觀察，不可直接等同大戶或散戶動向'}
+        part('inst_concentration', inst_conc)
     if heavy:
         def sbl():
             j = twse(f'marginTrading/TWT93U?date={ymd}&response=json')
@@ -185,21 +209,77 @@ def update_closes(day, closes):
     wjson(p, c)
 
 
+def store_metrics():
+    c = rjson(HIST / 'closes_70d.json')
+    if not c or len(c['dates']) < 21: return None
+    def pct_above(n):
+        tot = ab = 0
+        for code, v in c['closes'].items():
+            w = v[-n:]
+            if len(v) >= n and all(x is not None for x in w): tot += 1; ab += v[-1] > sum(w) / n
+        return round(ab / tot * 100, 1) if tot else None
+    nh = nl = tot = 0
+    for code, v in c['closes'].items():
+        w = v[-20:]
+        if len(v) >= 20 and all(x is not None for x in w): tot += 1; nh += v[-1] >= max(w); nl += v[-1] <= min(w)
+    return {'pct_above_ma20': pct_above(20), 'pct_above_ma60': pct_above(60) if len(c['dates']) >= 60 else None, 'new_20d_high': nh, 'new_20d_low': nl}
+
+
+def enrich_breadth(f):
+    m = store_metrics()
+    if m and f.get('breadth'): f['breadth'].update(m)
+    return f
+
+
+def tx_oi_map(start, end):
+    """一次抓一個月的台指期外資淨未平倉（期交所可指定區間），回傳 {YYYY-MM-DD: 口數}。"""
+    out = {}; a, b = dt.date.fromisoformat(start), dt.date.fromisoformat(end); m = dt.date(a.year, a.month, 1)
+    while m <= b:
+        last = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+        last = min(last, b)
+        body = urllib.parse.urlencode({'queryStartDate': f'{m:%Y/%m/%d}', 'queryEndDate': f'{last:%Y/%m/%d}', 'commodityId': 'TXF'}).encode()
+        rows = list(csv.DictReader(io.StringIO(fetch('https://www.taifex.com.tw/cht/3/futContractsDateDown', body, 'cp950'))))
+        if not rows or '身份別' not in rows[0]: print('期交所該月無資料或格式不同，略過：', f'{m:%Y-%m}', flush=True)
+        for r in rows:
+            if r.get('身份別', '').startswith('外資') and r.get('多空未平倉口數淨額'): out[r['日期'].replace('/', '-')] = int(r['多空未平倉口數淨額'])
+        m = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    return out
+
+
 # ───────── 國際市場（Yahoo，非官方）─────────
-GLOBAL = {'^GSPC': 'S&P500', '^IXIC': 'NASDAQ', '^SOX': '費城半導體', '^KS11': '韓國KOSPI', '^N225': '日經225', 'DX-Y.NYB': '美元指數', '^TNX': '美債10年殖利率(%)', 'TWD=X': '美元兌新台幣', '^TWOII': '櫃買指數(Yahoo)'}
+GLOBAL = {'^GSPC': 'S&P500', '^IXIC': 'NASDAQ', '^SOX': '費城半導體', '^KS11': '韓國KOSPI', '^N225': '日經225', 'DX-Y.NYB': '美元指數', '^TNX': '美債10年殖利率(%)', 'TWD=X': '美元兌新台幣'}
 def update_global():
-    out = {}; tz = ZoneInfo('UTC')
+    """國際市場日K（Yahoo，非官方）。只保留「已收盤」的日K：交易所當地時間 17:00 前的當日那根是盤中即時價，剔除；
+    收盤價缺漏（None）的日子略過，並以 stale 旗標標示「最後一根落後於預期交易日」（也可能是休市），資料落後時不得當成最新值使用。"""
+    out = {}; now = dt.datetime.now(dt.timezone.utc)
     for sym, name in GLOBAL.items():
         try:
             r = jget(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=2y&interval=1d', gap=1.0)['chart']['result'][0]
-            off = r['meta'].get('gmtoffset', 0); ser = {}
-            for t, c in zip(r['timestamp'], r['indicators']['quote'][0]['close']):
-                if c is not None: ser[(dt.datetime.fromtimestamp(t, tz) + dt.timedelta(seconds=off)).strftime('%Y-%m-%d')] = round(c, 4)
-            out[sym] = {'name': name, 'series': sorted(ser.items())[-320:], 'source': 'Yahoo（非官方）'}
+            z = ZoneInfo(r['meta'].get('exchangeTimezoneName') or 'UTC'); loc = now.astimezone(z); ser = {}
+            for ts, c in zip(r['timestamp'], r['indicators']['quote'][0]['close']):
+                if c is not None: ser[dt.datetime.fromtimestamp(ts, z).strftime('%Y-%m-%d')] = round(c, 4)
+            if ser and max(ser) == loc.strftime('%Y-%m-%d') and loc.hour < 17: ser.pop(max(ser))   # 盤中即時價，不是收盤
+            exp = loc.date() if loc.hour >= 17 else loc.date() - dt.timedelta(days=1)
+            while exp.weekday() >= 5: exp -= dt.timedelta(days=1)
+            last = max(ser) if ser else None
+            out[sym] = {'name': name, 'series': sorted(ser.items())[-320:], 'source': 'Yahoo（非官方）', 'last_complete': last,
+                        'stale': bool(last and last < exp.isoformat()), 'expected_last': exp.isoformat()}
         except Exception as e:
             out[sym] = {'name': name, 'series': [], 'error': str(e)[:60], 'source': 'Yahoo（非官方）'}
     wjson(HIST / 'global_series.json', out)
     return out
+
+
+def refresh_otc(months):
+    """櫃買指數日收盤（櫃買中心官方，一次抓一個月）。存 docs/analysis-history/otc_index.json {日期: 收盤}。"""
+    p = HIST / 'otc_index.json'; cur = rjson(p, {})
+    for ym in months:
+        try:
+            j = jget(f'{TPEX}afterTrading/tradingIndex?date={ym[:4]}/{ym[4:]}/01&response=json')['tables'][0]
+            for r in j.get('data') or []: cur[iso(r[0])] = num(r[4])
+        except Exception:
+            continue
+    wjson(p, dict(sorted(cur.items()))); return cur
 
 
 # ───────── 指標計算 ─────────
@@ -404,26 +484,31 @@ def summarize():
     g = rjson(HIST / 'global_series.json', {})
     if out['technical'] and g:
         tday = sorted(ohlc)[-61] if len(ohlc) > 61 else sorted(ohlc)[0]; tt = {'加權指數(台)': [(d, ohlc[d][3]) for d in sorted(ohlc)]}
+        stale = {}
         for sym, v in g.items():
-            if v.get('series'): tt[v['name']] = [tuple(x) for x in v['series']]
+            if v.get('series'): tt[v['name']] = [tuple(x) for x in v['series']]; stale[v['name']] = (v.get('stale'), v.get('expected_last'))
+        otc = rjson(HIST / 'otc_index.json', {})
+        if len(otc) > 30: tt['櫃買指數(官方)'] = sorted(otc.items()); stale['櫃買指數(官方)'] = (False, None)
         rows = []
         for name, s in tt.items():
             base = next((x for x in s if x[0] >= tday), None)
             if not base or len(s) < 6: continue
             hi = max(x[1] for x in s[-120:]); lastv = s[-1]
-            rows.append({'name': name, 'asof': lastv[0], 'last': lastv[1], 'since_start_pct': round((lastv[1] / base[1] - 1) * 100, 2), 'chg5d_pct': round((lastv[1] / s[-6][1] - 1) * 100, 2),
+            rows.append({'name': name, 'stale': bool(stale.get(name, (False,))[0]), 'expected_last': (stale.get(name) or (0, None))[1], 'asof': lastv[0], 'last': lastv[1], 'since_start_pct': round((lastv[1] / base[1] - 1) * 100, 2), 'chg5d_pct': round((lastv[1] / s[-6][1] - 1) * 100, 2),
                          'drawdown_from_120d_high_pct': round((lastv[1] / hi - 1) * 100, 2), 'chg1d_pct': round((lastv[1] / s[-2][1] - 1) * 100, 2)})
-        out['global'] = {'common_start': tday, 'rows': rows, 'note': '共同起算日＝台股最近第 60 個交易日；國際市場資料來自 Yahoo（非官方），各市場收盤日期不同（asof）；殖利率與匯率列的是水準變化百分比，不是 bp'}
+        out['global'] = {'common_start': tday, 'rows': rows, 'note': '共同起算日＝台股最近第 60 個交易日；國際市場資料來自 Yahoo（非官方），只含已收盤日K；各市場收盤日期不同（asof）；stale=true 表示最後一根日K落後於預期交易日（Yahoo 缺漏或休市），該列不可當成最新值，需另以新聞查證或寫資料不足；殖利率與匯率列的是水準變化百分比，不是 bp'}
     out['warning_backtest'] = backtest_warnings(ohlc) if len(ohlc) > 100 else None
     wjson(REPO / 'docs' / 'market-facts.json', out, indent=1)
     return out
 
 
 def trading_days_back(n, until):
-    """往回找 n 個證交所交易日（用 FMTQIK）。until: YYYY-MM-DD"""
+    """往回找 n 個證交所交易日（用 FMTQIK 逐月）。until: YYYY-MM-DD"""
     d = dt.date.fromisoformat(until); got = set(); m = dt.date(d.year, d.month, 1)
-    for _ in range(6):
-        j = twse(f'afterTrading/FMTQIK?date={m:%Y%m%d}&response=json'); got |= {iso(r[0]) for r in j['data']}
+    for _ in range(40):
+        try: j = twse(f'afterTrading/FMTQIK?date={m:%Y%m%d}&response=json'); got |= {iso(r[0]) for r in j['data']}
+        except ValueError: pass
+        if len([x for x in got if x <= until]) >= n: break
         m = (m - dt.timedelta(days=1)).replace(day=1)
     return sorted(x for x in got if x <= until)[-n:]
 
@@ -434,20 +519,24 @@ def main():
     today = dt.datetime.now(TPE).strftime('%Y-%m-%d')
     if a.cmd == 'backfill':
         months = []; m = (dt.date.fromisoformat(today).replace(day=1))
-        for _ in range(15): months.append(f'{m:%Y%m}'); m = (m - dt.timedelta(days=1)).replace(day=1)
-        refresh_taiex_ohlc(sorted(months)); print('加權指數日K完成', flush=True)
+        for _ in range(max(15, a.days // 19 + 4)): months.append(f'{m:%Y%m}'); m = (m - dt.timedelta(days=1)).replace(day=1)
+        refresh_taiex_ohlc(sorted(months)); refresh_otc(sorted(months)); print('加權指數與櫃買指數日K完成', flush=True)
         ds = trading_days_back(a.days, today)
+        oi = tx_oi_map(ds[0], ds[-1]); print('台指期外資未平倉完成', len(oi), '天', flush=True)
+        wjson(HIST / 'closes_70d.json', {'dates': [], 'closes': {}})   # 從最舊的一天開始重建滾動收盤價庫（覆寫，不刪檔）
         for i, d in enumerate(ds):
-            heavy = i >= len(ds) - 5
-            f, closes = collect_day(d, heavy=heavy); wjson(FACTS / f'{d}.json', f, indent=None)
+            recent = i >= len(ds) - 62
+            f, closes = collect_day(d, heavy=i >= len(ds) - 5, sectors=recent, oi_map=oi, conc=recent)
             if closes: update_closes(d, closes)
+            enrich_breadth(f); wjson(FACTS / f'{d}.json', f)
             print(d, '完成' if not f['missing'] else f'缺：{list(f["missing"])}', flush=True)
         update_global(); summarize(); print('回補完成')
     elif a.cmd == 'daily':
         day = dt.datetime.strptime(a.date, '%Y%m%d').strftime('%Y-%m-%d') if a.date else today
-        cur = dt.date.fromisoformat(day); refresh_taiex_ohlc(sorted({f'{cur:%Y%m}', f'{(cur.replace(day=1) - dt.timedelta(days=1)):%Y%m}'}))
-        f, closes = collect_day(day, heavy=True); wjson(FACTS / f'{day}.json', f)
+        cur = dt.date.fromisoformat(day); mm = sorted({f'{cur:%Y%m}', f'{(cur.replace(day=1) - dt.timedelta(days=1)):%Y%m}'}); refresh_taiex_ohlc(mm); refresh_otc(mm)
+        f, closes = collect_day(day, heavy=True)
         if closes: update_closes(day, closes)
+        enrich_breadth(f); wjson(FACTS / f'{day}.json', f)
         update_global(); summarize(); print(day, '完成' if not f['missing'] else f'缺：{f["missing"]}')
     elif a.cmd == 'global': update_global()
     else: summarize()

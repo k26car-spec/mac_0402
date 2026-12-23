@@ -20,8 +20,11 @@ class Base(unittest.TestCase):
         ah.HIST, ah.PRED, ah.REV, ah.FACTS, ah.INS = h, h / 'predictions', h / 'reviews', h / 'facts', h / 'insights'
         for p in (ah.PRED, ah.REV, ah.FACTS): p.mkdir(parents=True)
         self.market = Path(self.tmp.name) / 'market.json'
+        self.old_sigbt = ah.SIGBT; ah.SIGBT = Path(self.tmp.name) / 'no_backtest.json'   # 預設不啟用預警有效性檢查
     def tearDown(self):
+        ah.SIGBT = self.old_sigbt
         ah.HIST, ah.PRED, ah.REV, ah.FACTS, ah.INS = self.old; self.tmp.cleanup()
+
     def write_market(self, m): self.market.write_text(json.dumps(m, ensure_ascii=False))
     def write_facts(self, rows):
         for d, f in facts(rows).items(): (ah.FACTS / f'{d}.json').write_text(json.dumps(f))
@@ -114,6 +117,50 @@ class TestValidate(Base):
         P = self.run_v(m, '2026-12-24'); self.assertTrue(any('完全一致' in x for x in P))
         m['insight']['review']['items'] = [{'prediction_id': '20261223-01', 'result': '成立'}]
         self.assertEqual(self.run_v(m, '2026-12-24'), [])
+
+
+class TestSignalGuards(Base):
+    """預警有效性守則：未驗證不得升級、資料不足降信心、與昨日比較、大戶散戶不可等同。"""
+    def setUp(self):
+        super().setUp(); self.old_sb = ah.SIGBT; ah.SIGBT = Path(self.tmp.name) / 'sb.json'
+        sig = lambda i, s: {'id': i, 'status': s}
+        self.sb = {'signals': [sig('T1', '低於基準'), sig('I2', '未驗證'), sig('F1', '已驗證')], 'today': {'active_validated': ['F1'], 'n_unknown': 0, 'unknown_signal_ids': []}}
+        ah.SIGBT.write_text(json.dumps(self.sb))
+        self.ins = copy.deepcopy(FIX['insight']); self.st = self.ins['status']; self.st['confidence'] = '中'; self.st['data_completeness'] = '高'
+        self.ins['risk_basis'] = {'escalated': False, 'validated_signal_ids': [], 'auxiliary_signal_ids': ['I2'], 'data_gaps': [], 'note': '今天只有未驗證訊號，僅作輔助，不升級'}
+        self.ins['core']['judgement_change'] = {'changed': False, 'previous_code': None, 'evidence': ['外資賣超 100 億，與昨日相同方向']}
+    def tearDown(self): ah.SIGBT = self.old_sb; super().tearDown()
+    def chk(self): return ah.signal_checks('2026-12-24', self.ins, self.st)
+    def test_clean_passes(self): self.assertEqual(self.chk(), [])
+    def test_unvalidated_cannot_escalate(self):
+        self.ins['risk_basis']['escalated'] = True; self.assertTrue(any('升級風險' in x for x in self.chk()))
+    def test_unvalidated_signal_cannot_be_basis(self):
+        self.ins['risk_basis'].update(escalated=True, validated_signal_ids=['I2']); self.assertTrue(any('不得列為升級依據' in x for x in self.chk()))
+    def test_below_base_cannot_be_basis(self):
+        self.ins['risk_basis'].update(escalated=True, validated_signal_ids=['T1']); self.assertTrue(any('低於基準' in x for x in self.chk()))
+    def test_validated_must_be_active_today(self):
+        self.sb['today']['active_validated'] = []; ah.SIGBT.write_text(json.dumps(self.sb))
+        self.ins['risk_basis'].update(escalated=True, validated_signal_ids=['F1']); self.assertTrue(any('今天沒有啟動' in x for x in self.chk()))
+    def test_validated_active_can_escalate(self):
+        self.ins['risk_basis'].update(escalated=True, validated_signal_ids=['F1']); self.assertEqual(self.chk(), [])
+    def test_data_gap_forbids_high_confidence(self):
+        self.sb['today'].update(n_unknown=2, unknown_signal_ids=['I1', 'M1']); ah.SIGBT.write_text(json.dumps(self.sb)); self.st['confidence'] = '高'
+        r = self.chk(); self.assertTrue(any('confidence 不得為「高」' in x for x in r)); self.assertTrue(any('data_gaps' in x for x in r))
+    def test_incomplete_data_forbids_high_confidence(self):
+        self.st['data_completeness'] = '低'; self.st['confidence'] = '高'; self.assertTrue(any('confidence 不得為「高」' in x for x in self.chk()))
+    def test_whale_retail_label_required(self):
+        self.ins['core']['main_driver'] = '散戶融資增加'; self.assertTrue(any('不可直接等同大戶' in x for x in self.chk()))
+        self.ins['core']['main_driver'] = '散戶融資增加（輔助觀察，不可直接等同大戶動向）'; self.assertEqual(self.chk(), [])
+    def test_judgement_change_must_match_yesterday(self):
+        ah.INS.mkdir(parents=True, exist_ok=True); (ah.INS / '2026-12-23.json').write_text(json.dumps({'insight': {'status': {'code': 'orange'}}}))
+        self.st['code'] = 'yellow'; self.ins['core']['judgement_change'].update(changed=False, previous_code='orange')
+        self.assertTrue(any('changed 與實際不符' in x for x in self.chk()))
+        self.ins['core']['judgement_change'].update(changed=True); self.assertEqual(self.chk(), [])
+        self.ins['core']['judgement_change'].update(previous_code='red'); self.assertTrue(any('previous_code' in x for x in self.chk()))
+    def test_missing_blocks_rejected(self):
+        self.ins.pop('risk_basis'); self.assertTrue(any('risk_basis' in x for x in self.chk()))
+        self.ins['risk_basis'] = {'escalated': False, 'validated_signal_ids': [], 'auxiliary_signal_ids': [], 'data_gaps': [], 'note': '無'}; self.ins['core'].pop('judgement_change')
+        self.assertTrue(any('judgement_change' in x for x in self.chk()))
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

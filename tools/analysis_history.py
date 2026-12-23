@@ -15,6 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 HIST = REPO / 'docs' / 'analysis-history'
 PRED, REV, FACTS, INS = HIST / 'predictions', HIST / 'reviews', HIST / 'facts', HIST / 'insights'
+SIGBT = REPO / 'docs' / 'signal-backtest.json'
 STATUS = {'red': '強勢多頭', 'orange': '多頭震盪', 'yellow': '趨勢轉弱', 'green': '空頭確認', 'white': '方向不明'}
 ACTION = {'red': '續抱、觀察加碼機會', 'orange': '續抱、提高警覺', 'yellow': '保護獲利、評估減碼', 'green': '降低曝險、評估退出', 'white': '等待確認'}
 METRICS = {'taiex_close': '驗證日加權指數收盤', 'taiex_return_pct': '預測日收盤到驗證日收盤的報酬率(%)', 'taiex_low_min': '期間最低價', 'taiex_high_max': '期間最高價',
@@ -158,6 +159,43 @@ def nonempty(s, mx=200): return isinstance(s, str) and 0 < len(s.strip()) <= mx
 PROB = re.compile(r'(機率|勝率|把握|可能性)[^。，；]{0,6}\d{1,3}\s*%|\d{1,3}\s*%[^。，；]{0,4}(機率|勝率|把握)')
 
 
+def signal_checks(date, ins, st):
+    """預警有效性守則：未驗證規則不得提高權重、低於基準不得單獨升級、資料不足須降信心、說明與昨日相比的證據變化、大戶散戶不可直接等同。"""
+    P = []; add = P.append; sb = rj(SIGBT)
+    txt = json.dumps(ins, ensure_ascii=False)
+    uses = [s for s in re.split(r'[。；\n"]', txt) if re.search('大戶|散戶', s) and not re.search('資料不足|無法取得|取不到|查不到|未取得|未提供|不可直接等同', s)]
+    if uses: add('提到大戶／散戶時必須註明「不可直接等同大戶動向」（程式取不到大戶散戶資料，只能用廣度、融資、法人集中度當輔助觀察）')
+    if not sb or 'signals' not in sb: return P
+    reg = {s['id']: s for s in sb['signals']}; today = sb.get('today') or {}; act_val = set(today.get('active_validated') or [])
+    rb = ins.get('risk_basis')
+    if not isinstance(rb, dict): return P + ['缺 risk_basis（預警有效性：escalated／validated_signal_ids／auxiliary_signal_ids／data_gaps／note）']
+    if not isinstance(rb.get('escalated'), bool): add('risk_basis.escalated 必須是 true／false（今天是否以預警規則升級風險）')
+    val, aux, gaps = rb.get('validated_signal_ids'), rb.get('auxiliary_signal_ids'), rb.get('data_gaps')
+    if not (isinstance(val, list) and isinstance(aux, list) and isinstance(gaps, list)): return P + ['risk_basis 的 validated_signal_ids／auxiliary_signal_ids／data_gaps 必須是清單（沒有就空清單）']
+    for i in val:
+        if i not in reg: add(f'risk_basis 引用不存在的訊號 {i}')
+        elif reg[i]['status'] != '已驗證': add(f'訊號 {i} 狀態是「{reg[i]["status"]}」，不得列為升級依據（未驗證規則不得自動提高決策權重）')
+        elif i not in act_val: add(f'訊號 {i} 今天沒有啟動，不能列為今天的升級依據')
+    for i in aux:
+        if i not in reg: add(f'risk_basis 引用不存在的訊號 {i}')
+    if rb.get('escalated') is True and not val: add('升級風險必須至少有一個「今天啟動且已驗證」的訊號；低於基準或未驗證的訊號只能當輔助觀察')
+    if not nonempty(rb.get('note'), 220): add('risk_basis.note 必須說明（220 字內）今天用到哪些預警、為何升級或不升級')
+    n_unknown = today.get('n_unknown', 0)
+    if (n_unknown or st.get('data_completeness') in ('中', '低')) and st.get('confidence') == '高': add('資料不完整（有訊號資料不足或 data_completeness 非「高」）時，status.confidence 不得為「高」；資料不足不得視為風險解除')
+    if n_unknown and not gaps: add(f'今天有 {n_unknown} 個訊號資料不足（{today.get("unknown_signal_ids")}），risk_basis.data_gaps 必須列出')
+    jc = (ins.get('core') or {}).get('judgement_change')
+    prev = [p for p in INS.glob('*.json') if p.stem < date]
+    if not isinstance(jc, dict): add('缺 core.judgement_change（與昨日相比，哪些證據改變了原本的判斷）')
+    else:
+        if not isinstance(jc.get('changed'), bool): add('core.judgement_change.changed 必須是 true／false')
+        if not (isinstance(jc.get('evidence'), list) and 1 <= len(jc['evidence']) <= 4 and all(nonempty(x, 160) and has_num(x) for x in jc['evidence'])): add('core.judgement_change.evidence 需 1～4 條含數字的證據（沒變化也要寫哪些證據維持原判斷）')
+        if prev:
+            ycode = ((rj(sorted(prev)[-1], {}).get('insight') or {}).get('status') or {}).get('code')
+            if ycode and st.get('code') and jc.get('changed') != (ycode != st.get('code')): add(f'judgement_change.changed 與實際不符：昨日狀態 {ycode}、今日 {st.get("code")}')
+            if ycode and jc.get('previous_code') != ycode: add(f'judgement_change.previous_code 必須是昨日存檔的狀態 {ycode}')
+    return P
+
+
 def validate(date, market):
     m = rj(Path(market)); ins = m.get('insight'); P = []
     add = lambda msg: P.append(msg)
@@ -251,6 +289,7 @@ def validate(date, market):
                     if not isinstance(cm.get(k), list): add(f'review.commentary.{k} 必須是清單（沒有就空清單）')
                 for k in ('timing', 'error_source', 'improve'):
                     if not nonempty(cm.get(k), 220): add(f'review.commentary.{k} 缺少')
+    P += signal_checks(date, ins, st)
     saved = rj(PRED / f'{date}.json')
     if saved and any(saved.get(k) != ins.get(k) for k in ('predictions', 'tomorrow_watch')): add('今天已有存檔的預測：predictions／tomorrow_watch 必須與 analysis-history/predictions 內的原版完全相同（不可改寫，重跑時請原樣沿用）')
     bad = cmd_chain()

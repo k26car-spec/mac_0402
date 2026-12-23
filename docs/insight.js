@@ -47,6 +47,8 @@
     const c = ins.core; if (!c) return null; const k = card('一、今日市場核心結論');
     k.body.append(el('div', c.headline, 'font-size:15px;font-weight:900;color:#0f172a;line-height:1.6'));
     if ((c.vs_yesterday || []).length) { k.body.append(h4('與昨日相比', '#0ea5e9'), list(c.vs_yesterday)); }
+    const jc = c.judgement_change;
+    if (jc && (jc.evidence || []).length) k.body.append(h4(jc.changed ? '今天改變了原本的判斷，因為' : '今天維持原判斷，依據', jc.changed ? '#dc2626' : '#0f766e'), list(jc.evidence));
     k.body.append(row('推動因素', c.main_driver, '#6366f1'), row('最大風險', c.biggest_risk, '#dc2626'));
     if (c.price_zone) k.body.append(row('觀察價格區間', `${fmt(c.price_zone.low, 0)} ～ ${fmt(c.price_zone.high, 0)}${c.price_zone.note ? `（${c.price_zone.note}）` : ''}`, '#0f766e'));
     const lv = (arr, col) => (arr || []).map(x => ({ t: `${fmt(x.level, 0)}`, basis: x.basis, col }));
@@ -130,6 +132,14 @@
 
   function block4(ins) {
     const r = ins.unpriced_risks || [], d = ins.devil; if (!r.length && !d) return null; const k = card('四、市場尚未充分反映的風險');
+    const rb = ins.risk_basis;
+    if (rb) {
+      const b = el('div', '', 'background:#f1f5f9;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px');
+      b.append(el('div', rb.escalated ? '今天有用「已驗證」的預警規則升級風險' : '今天沒有用預警規則升級風險（未驗證或低於基準的訊號只當輔助觀察）', 'font-weight:900;color:#334155'));
+      if (rb.note) b.append(el('div', rb.note, 'margin-top:2px'));
+      if ((rb.data_gaps || []).length) b.append(el('div', `資料不足（不等於風險解除，信心已調降）：${rb.data_gaps.join('、')}`, 'margin-top:2px;color:#b45309'));
+      k.body.append(b);
+    }
     r.forEach(x => {
       const col = x.stage === '確認' ? '#dc2626' : '#ca8a04'; const b = el('div', '', `background:#f8fafc;border-left:4px solid ${col};border-radius:8px;padding:10px 12px;margin-bottom:8px`);
       b.append(el('div', '', 'display:flex;gap:6px;align-items:baseline;flex-wrap:wrap'));
@@ -188,6 +198,33 @@
     k.body.append(el('div', bt.caveat, 'font-size:11px;color:#b45309;margin-top:4px')); return k;
   }
 
+  const SBCOL = { '已驗證': '#16a34a', '未驗證': '#ca8a04', '低於基準': '#dc2626', '無訊號樣本': '#64748b' };
+  function signalBacktest(SB) {
+    if (!SB || !SB.signals) return null;
+    const k = card('預警有效性與組合訊號回測', `${SB.period[0]} ～ ${SB.period[1]}（${SB.n_days} 個交易日）`);
+    const cnt = {}; SB.signals.forEach(s => { cnt[s.status] = (cnt[s.status] || 0) + 1; });
+    k.body.append(el('div', `共 ${SB.signals.length} 個訊號：${Object.entries(cnt).map(([a, b]) => `${a} ${b} 個`).join('、')}。只有「已驗證」的訊號才可單獨作為風險升級依據；「未驗證」只能當輔助觀察、不自動提高決策權重；「低於基準」表示比市場隨便挑一天還不準。`, 'font-size:12px;font-weight:700;color:#334155'));
+    const td = SB.today || {};
+    const act = (td.active || []);
+    k.body.append(h4('今天啟動的訊號', '#0ea5e9'));
+    if (act.length) { const d = el('div'); act.forEach(a => d.append(label(`${a.id} ${a.name}｜${a.status}`, SBCOL[a.status]))); k.body.append(d); } else k.body.append(el('div', '今天沒有訊號啟動。'));
+    if (td.n_unknown) k.body.append(el('div', td.data_gap_note, 'font-size:12px;color:#b45309;margin-top:4px'));
+    const b5 = (SB.market_base || {})[String(SB.primary_horizon)] || {}, ba = b5.all;
+    if (ba) k.body.append(el('div', `市場基準（任選一天，未來 ${SB.primary_horizon} 日內出現不利回檔的比率）：${ba.base_rate_pct}%；平均報酬 ${ba.mean_ret_all_pct}%、平均最大回撤 ${ba.mean_mdd_all_pct}%。`, 'font-size:12px;margin-top:6px'));
+    const H = String(SB.primary_horizon), g = (s, w, f) => { const x = s.per_horizon[H][w]; return x && x[f] !== undefined && x[f] !== null ? x[f] : null; };
+    const n1 = v => (v === null ? '—' : String(v)), pc = v => (v === null ? '—' : v + '%');
+    const rows = SB.signals.map(s => [{ t: `${s.id} ${s.name}`, title: s.definition }, { t: s.status, css: `color:${SBCOL[s.status]};font-weight:800` }, n1(g(s, 'all', 'n_signal_days')), `${n1(g(s, 'in_sample', 'n_episodes'))}／${n1(g(s, 'out_of_sample', 'n_episodes'))}`, pc(g(s, 'all', 'hit_rate_pct')), pc(g(s, 'all', 'false_alarm_rate_pct')), pc(g(s, 'all', 'miss_rate_pct')), n1(g(s, 'all', 'lift')), `${n1(g(s, 'in_sample', 'lift'))}／${n1(g(s, 'out_of_sample', 'lift'))}`, n1(g(s, 'all', 'avg_lead_days'))]);
+    k.body.append(h4(`各訊號摘要（看未來 ${H} 日；滑鼠停在名稱上可看定義）`, '#475569'), table(['訊號', '狀態', '出現天數', '獨立次數 樣本內／外', '命中率', '誤報率', '漏報率', '倍率 lift', 'lift 樣本內／外', '平均提前天數'], rows, true));
+    const full = []; SB.signals.forEach(s => SB.horizons.forEach(h => {
+      const a = s.per_horizon[String(h)].all; if (!a || !a.n_signal_days) return;
+      full.push([`${s.id} ${s.name}`, `${h} 日`, String(a.n_signal_days), pc(a.hit_rate_pct ?? null), pc(a.false_alarm_rate_pct ?? null), pc(a.miss_rate_pct ?? null), String(a.lift ?? '—'), pc(a.mean_ret_pct ?? null), pc(a.mean_mdd_pct ?? null), `${a.base_rate_pct}%`, n1(a.avg_lead_days ?? null)]);
+    }));
+    if (full.length) k.body.append(details('展開：1／3／5／10／20 日完整數字（報酬、最大回撤、命中率、誤報率、漏報率、提前天數）', table(['訊號', '期間', '出現天數', '命中率', '誤報率', '漏報率', 'lift', '平均報酬', '平均最大回撤', '市場基準率', '平均提前天數'], full, true)));
+    k.body.append(el('div', `驗證方式：時間切分，${SB.in_sample ? `樣本內 ${SB.in_sample[0]}～${SB.in_sample[1]}` : ''}；隔離 ${SB.embargo_days} 個交易日後，樣本外 ${SB.out_of_sample ? `${SB.out_of_sample[0]}～${SB.out_of_sample[1]}` : ''}。不利事件定義：${SB.adverse_definition}。已驗證條件：${SB.rules.validated}。`, 'font-size:11px;color:#64748b;margin-top:8px'));
+    k.body.append(el('div', `${SB.multiple_testing_note} ${SB.caveat}`, 'font-size:11px;color:#b45309;margin-top:4px'));
+    return k;
+  }
+
   const get = async u => { try { const r = await fetch(`${u}?v=${Date.now()}`, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
   let busy = false;
   async function inject() {
@@ -196,11 +233,11 @@
     const banner = [...panel.children].find(x => x.style && x.style.background && x.style.background.includes('linear-gradient')); if (!banner) return;
     busy = true;
     try {
-      const [M, F, S] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json')]);
+      const [M, F, S, SB] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json')]);
       if (panel.querySelector('#insight-root') || !banner.isConnected) return;
       const root = el('div'); root.id = 'insight-root'; const ins = M && M.insight;
       if (!ins) { busy = false; return; }
-      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), backtest(F));
+      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), signalBacktest(SB), backtest(F));
       if (F) root.append(el('div', `事實資料更新：${F.generated_at}（涵蓋 ${F.facts_days} 個交易日）。數字由程式從證交所、櫃買、期交所官方資料計算；國際市場為 Yahoo（非官方）；null／「—」＝尚未公布或查不到，不估算。以上僅描述數據與推論，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin:-6px 2px 16px;line-height:1.6'));
       banner.after(root);
     } catch (e) { console.error('分析區塊載入失敗', e); } finally { busy = false; }
