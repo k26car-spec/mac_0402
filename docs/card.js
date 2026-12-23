@@ -1,6 +1,6 @@
 // 把日報 JSON 的訊號與點位插到大盤分析最上方。全部用 textContent，不吃 HTML。
 (async () => {
-  const d = await (await fetch('daily.json')).json();
+  const d = await (await fetch('daily.json', {cache:'no-cache'})).json();
   const el = (tag, text, css) => { const e = document.createElement(tag); if (text) e.textContent = text; if (css) e.style.cssText = css; return e; };
   const card = el('div', '', 'background:#fff;border:2px dashed #2563eb;border-radius:16px;padding:20px;margin-bottom:20px;color:#1e293b');
   const hit = d.signals.filter(s => s.hit === true).length;
@@ -27,7 +27,57 @@
       card.append(row);
     }
   }
-  card.append(el('div', `公股來源：${d.gov.source}。規則門檻為暫定值，僅描述數據型態，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin-top:8px'));
+  card.append(el('div', `公股來源：${d.gov?.source || '未提供'}。規則門檻為暫定值，僅描述數據型態，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin-top:8px'));
+  // 只使用同一份日報。個股金額為估算，扣除前三名只測集中度。
+  function marketReadout(day) {
+    const { up, down, top_buy, top_sell } = day.stocks || {};
+    const { open, high, low, close } = day.price || {};
+    const pct = day.chg_pct, spot = day.inst?.foreign;
+    const finite = Number.isFinite;
+    if (!/^\d{8}$/.test(day.date) || !finite(pct) || ![up, down].every(n => Number.isInteger(n) && n >= 0) || up + down === 0) return;
+    const fmt = (n, digits = 0) => n.toLocaleString('zh-TW', {maximumFractionDigits:digits});
+    const flow = n => n === 0 ? '買賣平衡' : (n > 0 ? '買超' : '賣超') + fmt(Math.abs(n), 1) + ' 億';
+    const direction = Math.sign(pct), breadth = Math.sign(up-down);
+    const split = direction * breadth < 0;
+    const title = split ? (pct > 0 ? '指數上漲，跌的股票更多' : '指數下跌，漲的股票更多')
+      : !direction || !breadth ? '指數與個股表現' : pct > 0 ? '指數走高，上漲家數占優' : '指數走低，下跌家數占優';
+    const box = el('section', '', 'background:white;border:1px solid #cbd5e1;border-radius:16px;padding:16px;margin-bottom:16px;color:#1e293b;line-height:1.6;font-size:14px;font-variant-numeric:tabular-nums');
+    box.append(el('div', '大盤判讀　' + day.date.replace(/^(....)(..)(..)$/, '$1/$2/$3') + '　盤後', 'color:#475569;font-size:12px;font-weight:700'),
+      el('div', title, 'font-size:18px;font-weight:900;margin:4px 0'));
+    const stats = el('div','','display:flex;gap:4px 14px;flex-wrap:wrap;font-weight:700');
+    for (const [label,n] of [['加權 '+(pct>0?'+':'')+pct.toFixed(2)+'%',pct],['漲 '+fmt(up)+' 家',1],['跌 '+fmt(down)+' 家',-1]])
+      stats.append(el('span',label,'color:'+(n>0?'#b91c1c':n<0?'#15803d':'#475569')));
+    box.append(stats);
+    const row = (key,desc) => {
+      const line = el('div','','border-top:1px solid #e2e8f0;padding-top:8px;margin-top:8px');
+      line.append(el('b',key+'　','color:#1e40af'),desc);
+      box.append(line);
+    };
+    if (finite(spot) && spot !== 0) {
+      const names = spot > 0 ? top_buy : top_sell;
+      let detail = '上市外資' + flow(spot) + '。';
+      if (Array.isArray(names) && names.length === 3 && names.every(x => x?.code && x.name && finite(x.bn) && x.bn * spot > 0) && new Set(names.map(x=>x.code)).size === 3) {
+        const rest = spot - names.reduce((sum,x)=>sum+x.bn,0);
+        detail += '試算扣除' + names.map(x=>x.name).join('、') + '後，剩餘合計約' + flow(rest) + '。';
+        if (rest * spot < 0) detail += '前三檔就能改變淨額方向，不能據此認定外資全面' + (spot>0?'買進':'賣出') + '。';
+      }
+      row(spot * pct < 0 ? '價籌背離' : '外資集中度',detail);
+    }
+    const oi = day.futures?.net_oi, delta = day.futures?.change;
+    const opposite = finite(delta) && delta * pct < 0;
+    if (finite(oi) && finite(delta) && delta && oi < 0 && oi-delta < 0) {
+      row(opposite ? '反向訊號' : '期貨對照','外資台指期淨空單' + (delta > 0 ? '減少' : '增加') + fmt(Math.abs(delta)) + ' 口，仍有 ' + fmt(-oi) + ' 口。' + (delta>0?'空單減少也可能是避險需求下降，尚不足以確認轉多。':'淨空單也可能包含避險部位，無法單獨確認看空。'));
+    }
+    if ([open,high,low,close].every(n=>finite(n)&&n>0) && low<=Math.min(open,close) && high>=Math.max(open,close) && high>low && direction) {
+      const bull = pct>0, pivot = (high+low)/2;
+      row('下個交易日',bull
+        ? '若收盤突破本日高點 '+fmt(high,2)+' 且漲家多於跌家，支持漲勢延續。若收低於本日高低點中間價 '+fmt(pivot,2)+' 且跌家較多，漲勢轉弱。'
+        : '若收盤站上本日高低點中間價 '+fmt(pivot,2)+' 且漲家多於跌家，支持賣壓緩和。若收破本日低點 '+fmt(low,2)+' 且跌家較多，支持弱勢延續。');
+    }
+    box.append(el('div','依同日盤後資料試算，個股金額為估值，未排除 ETF 換股。驗證條件供觀察，未經回測。','font-size:12px;color:#64748b;margin-top:10px'));
+    return box;
+  }
+  const readout = marketReadout(d);
   // 白話重點（只適用 20261207，手寫內容）
   const plain = el('div', '', 'background:#fff;border:2px dashed #2563eb;border-radius:16px;padding:20px;margin-bottom:20px;color:#1e293b;line-height:1.8;font-size:14px');
   if (d.date === '20261207') {
@@ -80,6 +130,6 @@
       line.style.cssText += ';border-left:5px solid #2563eb;padding-left:10px;color:#1e3a8a';
   }
   const panel = document.getElementById('market-panel');
-  const put = () => { if (!panel.contains(card)) panel.prepend(...(plain.children.length ? [plain] : []), card); };  // 當天沒有白話重點就不顯示空框
+  const put = () => { if (!panel.contains(card)) panel.prepend(...(readout ? [readout] : []), ...(plain.children.length ? [plain] : []), card); };  // 當天沒有白話重點就不顯示空框
   new MutationObserver(put).observe(panel, { childList: true }); put();
 })();
