@@ -1,0 +1,568 @@
+{
+ "schema": 1,
+ "generated_at": "2026-12-23 22:42",
+ "facts_days": 62,
+ "facts_range": [
+  "2026-09-22",
+  "2026-12-23"
+ ],
+ "note": "所有數字由程式從官方資料計算；null＝官方尚未公布或查不到，不估算。n_available＜視窗天數表示事實檔天數不足。",
+ "technical": {
+  "asof": "2026-12-23",
+  "close": 37271.13,
+  "n_days": 298,
+  "returns_pct": {
+   "1d": -3.61,
+   "5d": 1.1,
+   "10d": -3.53,
+   "20d": -2.42,
+   "60d": -22.61
+  },
+  "high_120d": 49968.92,
+  "drawdown_from_120d_high_pct": -25.41,
+  "ma": {
+   "ma5": {
+    "value": 38432.78,
+    "close_vs_ma_pct": -3.02,
+    "slope_5d_pct": 3.49
+   },
+   "ma10": {
+    "value": 37785.52,
+    "close_vs_ma_pct": -1.36,
+    "slope_5d_pct": -1.91
+   },
+   "ma20": {
+    "value": 38986.48,
+    "close_vs_ma_pct": -4.4,
+    "slope_5d_pct": 0.33
+   },
+   "ma60": {
+    "value": 42811.4,
+    "close_vs_ma_pct": -12.94,
+    "slope_5d_pct": -1.72
+   },
+   "ma120": {
+    "value": 44058.31,
+    "close_vs_ma_pct": -15.4,
+    "slope_5d_pct": -0.67
+   },
+   "ma240": {
+    "value": 40476.32,
+    "close_vs_ma_pct": -7.92,
+    "slope_5d_pct": 0.54
+   }
+  },
+  "bollinger20": {
+   "lower": 35662.42,
+   "mid": 38986.48,
+   "upper": 42310.54,
+   "pct_b": 24.2
+  },
+  "rsi14": 41.7,
+  "kd9": {
+   "k": 62.7,
+   "d": 54.7
+  },
+  "macd": {
+   "dif": -983.4,
+   "signal": -1142.3,
+   "hist": 158.9
+  },
+  "turnover": {
+   "today": 7329.87,
+   "avg5": 8085.2,
+   "avg20": 7817.9,
+   "ratio_vs_avg5": 0.91,
+   "ratio_vs_avg20": 0.94
+  },
+  "swing": {
+   "high_20d": 42655.36,
+   "low_20d": 34847.88,
+   "high_60d": 49968.92,
+   "low_60d": 34847.88,
+   "prev_20d_low_excluding_today": 34847.88
+  },
+  "patterns": {
+   "ma_alignment": "均線糾結／混合",
+   "consecutive_down_days": 2,
+   "consecutive_black_candles": 2,
+   "days_below_ma20": 2,
+   "price_up_volume_up": false,
+   "price_up_volume_down": false,
+   "price_down_volume_up": true,
+   "high_volume_stall": false,
+   "high_long_upper_shadow": false,
+   "broke_prev_20d_low": false,
+   "near_60d_high": false
+  },
+  "definitions": {
+   "黑K": "收盤<開盤",
+   "連續下跌天數": "連續收盤低於前一日",
+   "高檔": "收盤在 60 日最高價的 97% 以上",
+   "爆量": "成交金額>20 日均額 1.5 倍",
+   "長上影": "上影線>1.5×實體且>收盤價 0.8%",
+   "布林": "20 日、2 倍母體標準差",
+   "RSI": "14 日 Wilder",
+   "KD": "9,3,3（初值 50）",
+   "MACD": "12,26,9"
+  }
+ },
+ "calendar_flags": [
+  "週三（台指選擇權週結算日）",
+  "年底作帳與結算期（12 月中下旬）"
+ ],
+ "flows": {
+  "unit": "億元，買超為正",
+  "today": {
+   "foreign": 104.37,
+   "trust": -95.12,
+   "dealer": -58.75,
+   "total": -49.49
+  },
+  "windows": {
+   "foreign": {
+    "1d": {
+     "value": 104.37,
+     "n_available": 1,
+     "complete": true
+    },
+    "5d": {
+     "value": 563.34,
+     "n_available": 5,
+     "complete": true
+    },
+    "10d": {
+     "value": 138.34,
+     "n_available": 10,
+     "complete": true
+    },
+    "20d": {
+     "value": -1074.51,
+     "n_available": 20,
+     "complete": true
+    },
+    "60d": {
+     "value": -22092.84,
+     "n_available": 60,
+     "complete": true
+    }
+   },
+   "trust": {
+    "1d": {
+     "value": -95.12,
+     "n_available": 1,
+     "complete": true
+    },
+    "5d": {
+     "value": 110.38,
+     "n_available": 5,
+     "complete": true
+    },
+    "10d": {
+     "value": -176.06,
+     "n_available": 10,
+     "complete": true
+    },
+    "20d": {
+     "value": 610.41,
+     "n_available": 20,
+     "complete": true
+    },
+    "60d": {
+     "value": 5636.43,
+     "n_available": 60,
+     "complete": true
+    }
+   },
+   "dealer": {
+    "1d": {
+     "value": -58.75,
+     "n_available": 1,
+     "complete": true
+    },
+    "5d": {
+     "value": 113.94,
+     "n_available": 5,
+     "complete": true
+    },
+    "10d": {
+     "value": 41.48,
+     "n_available": 10,
+     "complete": true
+    },
+    "20d": {
+     "value": 174.39,
+     "n_available": 20,
+     "complete": true
+    },
+    "60d": {
+     "value": -8774.86,
+     "n_available": 60,
+     "complete": true
+    }
+   },
+   "total": {
+    "1d": {
+     "value": -49.49,
+     "n_available": 1,
+     "complete": true
+    },
+    "5d": {
+     "value": 787.67,
+     "n_available": 5,
+     "complete": true
+    },
+    "10d": {
+     "value": 3.77,
+     "n_available": 10,
+     "complete": true
+    },
+    "20d": {
+     "value": -289.7,
+     "n_available": 20,
+     "complete": true
+    },
+    "60d": {
+     "value": -25231.27,
+     "n_available": 60,
+     "complete": true
+    }
+   }
+  }
+ },
+ "margin_balance": {
+  "unit": "億元",
+  "today": 4202.3,
+  "change_windows": {
+   "1d": {
+    "value": -41.03,
+    "n_available": 1,
+    "complete": true
+   },
+   "5d": {
+    "value": 5.83,
+    "n_available": 5,
+    "complete": true
+   },
+   "10d": {
+    "value": -89.7,
+    "n_available": 10,
+    "complete": true
+   },
+   "20d": {
+    "value": -139.08,
+    "n_available": 20,
+    "complete": true
+   },
+   "60d": {
+    "value": -1861.38,
+    "n_available": 60,
+    "complete": true
+   }
+  }
+ },
+ "tx_foreign_oi": {
+  "unit": "口，淨空為負",
+  "today": -98603,
+  "change_windows": {
+   "1d": {
+    "value": 6563,
+    "n_available": 1,
+    "complete": true
+   },
+   "5d": {
+    "value": 968,
+    "n_available": 5,
+    "complete": true
+   },
+   "10d": {
+    "value": -1140,
+    "n_available": 10,
+    "complete": true
+   },
+   "20d": {
+    "value": 7106,
+    "n_available": 20,
+    "complete": true
+   },
+   "60d": {
+    "value": -22519,
+    "n_available": 60,
+    "complete": true
+   }
+  }
+ },
+ "turnover": {
+  "unit": "億元",
+  "today": 7329.87,
+  "avg_windows": {
+   "5d": 8085.2,
+   "10d": 7431.3,
+   "20d": 7817.9,
+   "60d": 9064.1
+  }
+ },
+ "sbl": {
+  "unit": "股（信用額度總量管制餘額加總）",
+  "today": 450432000,
+  "change_windows": {
+   "1d": {
+    "value": 0.3,
+    "n_available": 1,
+    "complete": true
+   },
+   "5d": {
+    "value": null,
+    "n_available": 5,
+    "complete": true
+   },
+   "10d": null,
+   "20d": null,
+   "60d": null
+  },
+  "change_unit": "億股"
+ },
+ "foreign_hold_ratio_pct": {
+  "today": 47.03,
+  "change_windows": {
+   "1d": {
+    "value": -0.16,
+    "n_available": 1,
+    "complete": true
+   },
+   "5d": {
+    "value": null,
+    "n_available": 5,
+    "complete": true
+   },
+   "10d": null,
+   "20d": null,
+   "60d": null
+  },
+  "note": "上市 4 位數普通股，以市值加權；不含 ETF"
+ },
+ "flow_scenarios": {
+  "外資買現貨且增加期貨空單": {
+   "active": false,
+   "foreign_spot": 104.37,
+   "tx_oi_change": 6563
+  },
+  "外資賣現貨且回補期貨空單": {
+   "active": false,
+   "foreign_spot": 104.37,
+   "tx_oi_change": 6563
+  },
+  "股價上漲但法人合計賣超": {
+   "active": false,
+   "taiex_1d_pct": -3.61,
+   "institutions_total": -49.49
+  },
+  "股價下跌但法人合計買超": {
+   "active": false,
+   "taiex_1d_pct": -3.61,
+   "institutions_total": -49.49
+  },
+  "股價上漲但融資增加": {
+   "active": false,
+   "taiex_1d_pct": -3.61,
+   "margin_change": -41.03
+  },
+  "股價創高但大戶持股下降": {
+   "active": null,
+   "note": "大戶持股比例為集保週資料且為個股級，本程式未取得，資料不足"
+  }
+ },
+ "structure": {
+  "breadth_today": {
+   "up": 187,
+   "limit_up": 13,
+   "down": 830,
+   "limit_down": 26,
+   "flat": 56,
+   "ew_return_pct": -1.885,
+   "ew_median_pct": -1.349,
+   "n_stocks": 1084
+  },
+  "pct_above_ma20": {
+   "pct": 58.3,
+   "n_stocks": 1043
+  },
+  "pct_above_ma60": {
+   "pct": 20.6,
+   "n_stocks": 1017
+  },
+  "new_20d_high": 193,
+  "new_20d_low": 33,
+  "n_for_highlow": 1043,
+  "sectors_today_pct": {
+   "發行量加權股價指數": -3.61,
+   "未含金融指數": -3.86,
+   "未含電子指數": -1.03,
+   "未含金融電子指數": -1.05,
+   "臺灣50指數": -3.94,
+   "臺灣中型100指數": -2.84,
+   "小型股300指數": -2.09,
+   "寶島股價指數": -3.68,
+   "電子工業類指數": -4.28,
+   "半導體類指數": -4.15,
+   "電腦及週邊設備類指數": -2.94,
+   "光電類指數": -5.51,
+   "通信網路類指數": -3.57,
+   "電子零組件類指數": -6.96,
+   "金融保險類指數": -1.0,
+   "航運類指數": -1.51,
+   "鋼鐵類指數": -0.27,
+   "塑膠類指數": -2.42,
+   "建材營造類指數": -0.43,
+   "生技醫療類指數": 4.36,
+   "汽車類指數": -1.44
+  },
+  "spreads_pct_points": {
+   "加權−未含電子": -2.58,
+   "臺灣50−中型100": -1.1,
+   "加權−等權重平均漲跌": -1.72
+  },
+  "tsmc": {
+   "weight_prev_day_pct_estimate": 44.0,
+   "return_pct": -3.73,
+   "contribution_pct_points_estimate": -1.64,
+   "taiex_ex_tsmc_return_pct_estimate": -3.52,
+   "method": "權重＝台積電發行股數×收盤價÷4位數普通股總市值（發行量加權，前一日）；扣除台積電報酬＝(加權報酬−權重×台積電報酬)÷(1−權重)。估計值，與官方指數權重可能有小差距"
+  },
+  "structure_hint": {
+   "text": "權值／電子股領跌（加權明顯弱於未含電子）",
+   "rule": "規則判斷僅供參考：|加權−未含電子|>0.8 個百分點＝電子權值主導；漲跌比>2 倍＝全面性。最終判斷由分析決定"
+  }
+ },
+ "global": {
+  "common_start": "2026-09-23",
+  "rows": [
+   {
+    "name": "加權指數(台)",
+    "asof": "2026-12-23",
+    "last": 37271.13,
+    "since_start_pct": -22.61,
+    "chg5d_pct": 1.1,
+    "drawdown_from_120d_high_pct": -25.19,
+    "chg1d_pct": -3.61
+   },
+   {
+    "name": "S&P500",
+    "asof": "2026-12-23",
+    "last": 7327.1099,
+    "since_start_pct": -4.92,
+    "chg5d_pct": 6.29,
+    "drawdown_from_120d_high_pct": -6.29,
+    "chg1d_pct": -0.3
+   },
+   {
+    "name": "NASDAQ",
+    "asof": "2026-12-23",
+    "last": 24771.8242,
+    "since_start_pct": -8.03,
+    "chg5d_pct": 7.21,
+    "drawdown_from_120d_high_pct": -10.25,
+    "chg1d_pct": -0.98
+   },
+   {
+    "name": "費城半導體",
+    "asof": "2026-12-23",
+    "last": 9587.585,
+    "since_start_pct": -23.51,
+    "chg5d_pct": 8.45,
+    "drawdown_from_120d_high_pct": -27.46,
+    "chg1d_pct": -5.31
+   },
+   {
+    "name": "韓國KOSPI",
+    "asof": "2026-12-23",
+    "last": 5223.4399,
+    "since_start_pct": -26.23,
+    "chg5d_pct": 4.26,
+    "drawdown_from_120d_high_pct": -38.38,
+    "chg1d_pct": -1.26
+   },
+   {
+    "name": "日經225",
+    "asof": "2026-12-23",
+    "last": 60196.6289,
+    "since_start_pct": -8.12,
+    "chg5d_pct": 3.43,
+    "drawdown_from_120d_high_pct": -14.84,
+    "chg1d_pct": -2.02
+   },
+   {
+    "name": "美元指數",
+    "asof": "2026-12-23",
+    "last": 106.42,
+    "since_start_pct": 5.06,
+    "chg5d_pct": 0.66,
+    "drawdown_from_120d_high_pct": -0.19,
+    "chg1d_pct": 0.24
+   },
+   {
+    "name": "美債10年殖利率(%)",
+    "asof": "2026-12-23",
+    "last": 5.02,
+    "since_start_pct": -1.84,
+    "chg5d_pct": 3.74,
+    "drawdown_from_120d_high_pct": -5.48,
+    "chg1d_pct": 0.2
+   },
+   {
+    "name": "美元兌新台幣",
+    "asof": "2026-12-23",
+    "last": 33.06,
+    "since_start_pct": 4.0,
+    "chg5d_pct": -0.13,
+    "drawdown_from_120d_high_pct": -0.39,
+    "chg1d_pct": 0.13
+   }
+  ],
+  "note": "共同起算日＝台股最近第 60 個交易日；國際市場資料來自 Yahoo（非官方），各市場收盤日期不同（asof）；殖利率與匯率列的是水準變化百分比，不是 bp"
+ },
+ "warning_backtest": {
+  "window": "2025-12-30 ～ 2026-12-16",
+  "n_days": 233,
+  "rule_definition": "訊號日起 5 個交易日內最低價跌破訊號日收盤 3% 視為「命中」；其餘為「誤報」",
+  "base_rate_pct": 42.5,
+  "rules": {
+   "跌破月線": {
+    "n_signals": 11,
+    "hits": 4,
+    "hit_rate_pct": 36.4,
+    "false_alarm_rate_pct": 63.6
+   },
+   "連續3日收跌": {
+    "n_signals": 25,
+    "hits": 9,
+    "hit_rate_pct": 36.0,
+    "false_alarm_rate_pct": 64.0
+   },
+   "創20日新高但量縮": {
+    "n_signals": 14,
+    "hits": 4,
+    "hit_rate_pct": 28.6,
+    "false_alarm_rate_pct": 71.4
+   },
+   "高檔爆量長上影": {
+    "n_signals": 0,
+    "hits": 0,
+    "hit_rate_pct": null,
+    "false_alarm_rate_pct": null
+   },
+   "跌破前20日最低": {
+    "n_signals": 11,
+    "hits": 6,
+    "hit_rate_pct": 54.5,
+    "false_alarm_rate_pct": 45.5
+   }
+  },
+  "drawdown_events": {
+   "n_events": 19,
+   "n_missed_by_all_rules": 6,
+   "miss_rate_pct": 31.6
+  },
+  "caveat": "樣本期間有限（約 8～9 個月且包含單一大型回檔），命中率只供參考，不是預測機率；各規則可能有重疊。"
+ }
+}

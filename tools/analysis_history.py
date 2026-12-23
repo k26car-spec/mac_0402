@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""每日預測紀錄、自動覆盤與預警有效性追蹤。
+
+  analysis_history.py validate --date YYYY-MM-DD [--market docs/market-analysis.json]   發布前自檢（格式、證據、預測可檢查性、覆盤一致性、鏈完整性）
+  analysis_history.py save     --date YYYY-MM-DD [--market ...]                          保存當天預測（不可改寫；已存在則保留原版）
+  analysis_history.py review   --date YYYY-MM-DD                                         用官方事實檔判定所有到期預測，寫入 reviews/
+  analysis_history.py scoreboard                                                         由預測與覆盤產生 docs/analysis-history/scoreboard.json
+  analysis_history.py chain                                                              檢查預測檔雜湊鏈是否完整
+
+設計：預測必須寫成可由程式檢查的條件（metric／op／value／verify_on）；覆盤由程式判定，不由 AI 自評；
+過去的預測檔只新增、不改寫，每檔記錄前一檔的雜湊，任何事後修改都會被 chain 驗出。"""
+import argparse, datetime as dt, hashlib, json, re, sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+HIST = REPO / 'docs' / 'analysis-history'
+PRED, REV, FACTS, INS = HIST / 'predictions', HIST / 'reviews', HIST / 'facts', HIST / 'insights'
+STATUS = {'red': '強勢多頭', 'orange': '多頭震盪', 'yellow': '趨勢轉弱', 'green': '空頭確認', 'white': '方向不明'}
+ACTION = {'red': '續抱、觀察加碼機會', 'orange': '續抱、提高警覺', 'yellow': '保護獲利、評估減碼', 'green': '降低曝險、評估退出', 'white': '等待確認'}
+METRICS = {'taiex_close': '驗證日加權指數收盤', 'taiex_return_pct': '預測日收盤到驗證日收盤的報酬率(%)', 'taiex_low_min': '期間最低價', 'taiex_high_max': '期間最高價',
+           'foreign_flow_sum': '期間外資現貨買賣超合計(億)', 'trust_flow_sum': '期間投信買賣超合計(億)', 'total_flow_sum': '期間三大法人合計(億)',
+           'tx_foreign_oi': '驗證日台指期外資淨未平倉(口)', 'margin_balance': '驗證日融資餘額(億)', 'margin_change_sum': '期間融資餘額變動合計(億)', 'turnover': '驗證日成交金額(億)'}
+OPS = {'gt': lambda a, b: a > b, 'ge': lambda a, b: a >= b, 'lt': lambda a, b: a < b, 'le': lambda a, b: a <= b}
+OPSYM = {'gt': '>', 'ge': '≥', 'lt': '<', 'le': '≤'}
+HORIZONS = ('1d', '5d', '20d', '60d'); TAGS = ('warning', 'direction', 'flow', 'level')
+
+
+def rj(p, d=None): return json.loads(p.read_text()) if p.exists() else d
+def wj(p, o): p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(o, ensure_ascii=False, indent=1))
+def digest(o): return hashlib.sha256(json.dumps(o, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+def facts_days(): return sorted(p.stem for p in FACTS.glob('*.json'))
+def load_facts(): return {d: rj(FACTS / f'{d}.json') for d in facts_days()}
+
+
+# ───────── 預測評估 ─────────
+def evaluate(pred, made_on, F):
+    """回傳 (result, actual, detail)。result：成立／不成立／待驗證／資料缺。只用事實檔，缺資料就說缺，不估算。"""
+    days = sorted(F); v = pred['verify_on']
+    if not days or days[-1] < v: return '待驗證', None, '驗證日尚未到'
+    win = [d for d in days if made_on < d <= v]
+    if not win: return '資料缺', None, f'{made_on} 之後到 {v} 沒有事實檔'
+    last = win[-1]; m = pred['metric']
+    def col(fn):
+        vals = [fn(F[d]) for d in win]
+        return None if any(x is None for x in vals) else vals
+    try:
+        if m == 'taiex_close': actual = F[last]['taiex']['close']
+        elif m == 'taiex_return_pct': actual = (F[last]['taiex']['close'] / F[made_on]['taiex']['close'] - 1) * 100
+        elif m == 'taiex_low_min': c = col(lambda f: f['taiex']['low']); actual = min(c) if c else None
+        elif m == 'taiex_high_max': c = col(lambda f: f['taiex']['high']); actual = max(c) if c else None
+        elif m in ('foreign_flow_sum', 'trust_flow_sum', 'total_flow_sum'):
+            k = {'foreign_flow_sum': 'foreign', 'trust_flow_sum': 'trust', 'total_flow_sum': 'total'}[m]; c = col(lambda f: f['flows'][k]); actual = sum(c) if c else None
+        elif m == 'tx_foreign_oi': actual = F[last]['tx_foreign_oi']
+        elif m == 'margin_balance': actual = F[last]['margin']['balance']
+        elif m == 'margin_change_sum': c = col(lambda f: f['margin']['change']); actual = sum(c) if c else None
+        elif m == 'turnover': actual = F[last]['taiex']['turnover']
+        else: return '資料缺', None, f'未知指標 {m}'
+    except (KeyError, TypeError):
+        return '資料缺', None, '事實檔缺必要欄位'
+    if actual is None: return '資料缺', None, '期間內有日期缺資料'
+    ok = OPS[pred['op']](actual, pred['value'])
+    return ('成立' if ok else '不成立'), round(actual, 2), f'{METRICS[m]}＝{actual:,.2f}（條件：{OPSYM[pred["op"]]} {pred["value"]:,}；視窗 {win[0]}～{win[-1]}）'
+
+
+def all_predictions():
+    out = []
+    for p in sorted(PRED.glob('*.json')):
+        j = rj(p)
+        for x in j['predictions']: out.append({**x, 'made_on': j['date']})
+    return out
+
+
+def reviewed_ids():
+    s = {}
+    for p in sorted(REV.glob('*.json')):
+        for it in rj(p)['items']: s[it['prediction_id']] = it
+    return s
+
+
+def cmd_review(date):
+    F = load_facts(); done = reviewed_ids(); today = rj(REV / f'{date}.json', {'review_date': date, 'items': []})
+    mine = {it['prediction_id'] for it in today['items']}; new = []
+    for p in all_predictions():
+        if p['id'] in done or p['id'] in mine or p['verify_on'] > date: continue
+        res, actual, detail = evaluate(p, p['made_on'], F)
+        if res == '待驗證': continue
+        new.append({'prediction_id': p['id'], 'made_on': p['made_on'], 'horizon': p['horizon'], 'tag': p['tag'], 'statement': p['statement'], 'metric': p['metric'], 'op': p['op'], 'value': p['value'],
+                    'verify_on': p['verify_on'], 'result': res, 'actual': actual, 'detail': detail})
+    today['items'] += new; wj(REV / f'{date}.json', today)
+    print(f'覆盤 {date}：新判定 {len(new)} 筆（成立 {sum(i["result"] == "成立" for i in new)}、不成立 {sum(i["result"] == "不成立" for i in new)}、資料缺 {sum(i["result"] == "資料缺" for i in new)}）；今日覆盤檔共 {len(today["items"])} 筆')
+    return today
+
+
+# ───────── 保存（不可改寫）＋ 雜湊鏈 ─────────
+def cmd_save(date, market):
+    m = rj(Path(market)); ins = m.get('insight') or {}
+    body = {'date': date, 'generated_at': m.get('generated_at'), 'status': ins.get('status'), 'predictions': ins.get('predictions'), 'tomorrow_watch': ins.get('tomorrow_watch'),
+            'key_levels': {'support': (ins.get('core') or {}).get('support'), 'resistance': (ins.get('core') or {}).get('resistance'), 'price_zone': (ins.get('core') or {}).get('price_zone')}}
+    snap = INS / f'{date}.json'
+    if not snap.exists():   # 每日完整分析內容存檔（只新增，不改寫）
+        wj(snap, {'date': date, 'generated_at': m.get('generated_at'), 'risk_level': m.get('risk_level'), 'taiex': (m.get('index_snapshot') or {}).get('taiex'), 'insight': ins})
+    p = PRED / f'{date}.json'
+    if p.exists():
+        old = rj(p); same = all(old.get(k) == body.get(k) for k in ('predictions', 'tomorrow_watch', 'status'))
+        print(f'{date} 預測檔已存在（{"與目前內容相同" if same else "與目前內容不同，保留原版，不改寫"}）'); return 0 if same else 2
+    prev = sorted(q for q in PRED.glob('*.json') if q.stem < date)
+    body['prev_hash'] = rj(prev[-1])['hash'] if prev else ''
+    body['hash'] = digest({k: v for k, v in body.items() if k != 'hash'})
+    wj(p, body); print(f'{date} 預測已保存（{len(body["predictions"] or [])} 筆，hash {body["hash"][:10]}）'); return 0
+
+
+def cmd_chain():
+    prev = ''; bad = []
+    for p in sorted(PRED.glob('*.json')):
+        j = rj(p)
+        if j['prev_hash'] != prev: bad.append((p.stem, '前一檔雜湊對不上（有檔案被改寫、插入或刪除）'))
+        if digest({k: v for k, v in j.items() if k != 'hash'}) != j['hash']: bad.append((p.stem, '內容與記錄的雜湊不符（檔案被改寫）'))
+        prev = j['hash']
+    print('預測檔雜湊鏈：', '完整' if not bad else bad, f'（{len(list(PRED.glob("*.json")))} 檔）'); return bad
+
+
+# ───────── 計分板 ─────────
+def cmd_scoreboard():
+    preds = all_predictions(); done = reviewed_ids(); F = load_facts()
+    stats = {}
+    def bump(key, res):
+        s = stats.setdefault(key, {'n': 0, '成立': 0, '不成立': 0, '資料缺': 0, '待驗證': 0}); s['n'] += 1; s[res] += 1
+    for p in preds:
+        res = done[p['id']]['result'] if p['id'] in done else '待驗證'
+        bump(f'horizon:{p["horizon"]}', res); bump(f'tag:{p["tag"]}', res); bump('all', res)
+    for s in stats.values():
+        r = s['成立'] + s['不成立']; s['resolved'] = r
+        s['hit_rate_pct'] = round(s['成立'] / r * 100, 1) if r >= 10 else None
+        s['note'] = '' if r >= 10 else f'已判定 {r} 筆，不足 10 筆，不顯示命中率'
+    # 預警追蹤：warning 標籤的預測＝預測「不利事件會發生」。成立＝預警命中；不成立＝誤報
+    w = [p for p in preds if p['tag'] == 'warning' and p['id'] in done and done[p['id']]['result'] in ('成立', '不成立')]
+    warn = {'n_resolved': len(w), 'hits': sum(done[p['id']]['result'] == '成立' for p in w), 'false_alarms': sum(done[p['id']]['result'] == '不成立' for p in w)}
+    # 漏報：單日跌幅 ≥3% 的日子，前 10 天內沒有任何「涵蓋該日的 warning 預測」
+    ohlc = rj(HIST / 'taiex_ohlc.json', {}); od = sorted(ohlc); first = min((p['made_on'] for p in preds), default=None); missed = []; covered = 0
+    for i in range(1, len(od)):
+        d = od[i]; chg = (ohlc[d][3] / ohlc[od[i - 1]][3] - 1) * 100
+        if chg > -3 or not first or d <= first: continue
+        lo = (dt.date.fromisoformat(d) - dt.timedelta(days=10)).isoformat()
+        has = any(p['tag'] == 'warning' and lo <= p['made_on'] < d <= p['verify_on'] for p in preds)
+        covered += has
+        if not has: missed.append({'date': d, 'change_pct': round(chg, 2)})
+    warn['big_drop_days_tracked'] = covered + len(missed); warn['missed_warnings'] = missed; warn['note'] = '大跌日＝單日跌幅≥3% 且在第一筆預測之後；漏報＝前 10 天內沒有任何涵蓋該日的預警預測'
+    # 近期覆盤明細（最近 20 筆）
+    recent = sorted(done.values(), key=lambda x: (x['verify_on'], x['prediction_id']))[-20:]
+    out = {'generated_at': dt.datetime.now().strftime('%Y-%m-%d %H:%M'), 'first_prediction_date': first, 'n_predictions': len(preds), 'stats': stats, 'warnings': warn, 'recent_reviews': recent,
+           'caveat': '命中率需已判定 10 筆以上才顯示；樣本小時只作紀錄，不能當作預測能力的證明。'}
+    wj(HIST / 'scoreboard.json', out); print('計分板已更新：預測', len(preds), '筆；已判定', len(done), '筆；漏報', len(missed)); return out
+
+
+# ───────── 發布前自檢 ─────────
+def has_num(s): return isinstance(s, str) and re.search(r'\d', s) is not None
+def nonempty(s, mx=200): return isinstance(s, str) and 0 < len(s.strip()) <= mx
+PROB = re.compile(r'(機率|勝率|把握|可能性)[^。，；]{0,6}\d{1,3}\s*%|\d{1,3}\s*%[^。，；]{0,4}(機率|勝率|把握)')
+
+
+def validate(date, market):
+    m = rj(Path(market)); ins = m.get('insight'); P = []
+    add = lambda msg: P.append(msg)
+    if not isinstance(ins, dict): return ['沒有 insight 欄位']
+    st = ins.get('status') or {}
+    if st.get('code') not in STATUS: add(f'status.code 必須是 {list(STATUS)} 之一')
+    else:
+        if st.get('label') != STATUS[st['code']]: add(f'status.label 應為「{STATUS[st["code"]]}」')
+        if st.get('action') != ACTION[st['code']]: add(f'status.action 應為「{ACTION[st["code"]]}」')
+    for k in ('confidence', 'data_completeness'):
+        if st.get(k) not in ('高', '中', '低'): add(f'status.{k} 必須是 高／中／低')
+    if not nonempty(st.get('reason'), 160): add('status.reason 必須是 160 字內的一句說明')
+    c = ins.get('core') or {}
+    if not nonempty(c.get('headline'), 120): add('core.headline 必須是 120 字內')
+    for k in ('main_driver', 'biggest_risk', 'confidence_note'):
+        if not nonempty(c.get(k), 200): add(f'core.{k} 缺少或超過 200 字')
+    if not (isinstance(c.get('vs_yesterday'), list) and 1 <= len(c['vs_yesterday']) <= 4 and all(nonempty(x, 160) for x in c['vs_yesterday'])): add('core.vs_yesterday 需 1～4 條、每條 160 字內')
+    for k in ('support', 'resistance'):
+        v = c.get(k)
+        if not (isinstance(v, list) and v and all(isinstance(x, dict) and isinstance(x.get('level'), (int, float)) and nonempty(x.get('basis'), 80) for x in v)): add(f'core.{k} 需為 [{{level:數字, basis:依據}}]')
+    z = c.get('price_zone') or {}
+    if not (isinstance(z.get('low'), (int, float)) and isinstance(z.get('high'), (int, float)) and z['low'] < z['high']): add('core.price_zone 需有 low<high 的數字')
+    cond = c.get('conditions') or {}
+    for k in ('add', 'reduce', 'exit'):
+        if not (isinstance(cond.get(k), list) and cond[k] and all(nonempty(x, 160) for x in cond[k])): add(f'core.conditions.{k} 需有條件清單')
+    if not (isinstance(c.get('invalidate'), list) and c['invalidate'] and all(nonempty(x, 160) for x in c['invalidate'])): add('core.invalidate 至少 1 條「什麼條件出現要推翻今日結論」')
+    ca = ins.get('causes') or {}
+    for k in ('surface', 'trigger', 'structural', 'key_variable', 'timing_check'):
+        if not nonempty(ca.get(k), 220): add(f'causes.{k} 缺少或超過 220 字')
+    if not (isinstance(ca.get('amplifiers'), list) and ca['amplifiers']): add('causes.amplifiers 至少 1 項')
+    if not (isinstance(ca.get('alternatives'), list) and ca['alternatives'] and all(nonempty(x.get('explanation'), 200) and nonempty(x.get('test'), 200) for x in ca['alternatives'] if isinstance(x, dict))): add('causes.alternatives 每項需有 explanation 與 test（替代解釋與驗證方式）')
+    adj = ca.get('adjustments')
+    if not isinstance(adj, list): add('causes.adjustments 必須是清單（沒有特殊因素也要寫空清單並在 adjustments_note 說明查過哪些）')
+    else:
+        if not adj and not nonempty(ca.get('adjustments_note'), 200): add('causes.adjustments 為空時必須有 adjustments_note 說明已檢查哪些特殊因素')
+        for x in adj:
+            if not all(nonempty(x.get(k), 200) for k in ('item', 'raw', 'special_factor', 'adjusted', 'limit')): add('causes.adjustments 每項需有 item／raw／special_factor／adjusted／limit')
+    ct = ins.get('contradictions')
+    if not isinstance(ct, list) or len(ct) > 5: add('contradictions 必須是清單且不超過 5 項（沒有就空清單，不要硬湊）')
+    else:
+        for x in ct:
+            if not (nonempty(x.get('phenomenon'), 160) and has_num(x.get('phenomenon')) and nonempty(x.get('why'), 200) and nonempty(x.get('verify'), 200) and isinstance(x.get('causes'), list) and x['causes']): add('contradictions 每項需有含數字的 phenomenon、why、causes、verify')
+    ur = ins.get('unpriced_risks')
+    if not isinstance(ur, list) or len(ur) > 5: add('unpriced_risks 必須是清單且不超過 5 項')
+    else:
+        for x in ur:
+            if not (nonempty(x.get('risk'), 160) and nonempty(x.get('evidence'), 220) and has_num(x.get('evidence')) and x.get('stage') in ('預警', '確認') and nonempty(x.get('trigger'), 200)): add('unpriced_risks 每項需有 risk、含數字的 evidence、stage(預警/確認)、trigger')
+    sc = ins.get('scenarios') or {}
+    for k in ('bull', 'base', 'bear'):
+        if not all(nonempty((sc.get(k) or {}).get(f), 200) for f in ('condition', 'zone', 'turning_point')): add(f'scenarios.{k} 需有 condition／zone／turning_point')
+    dv = ins.get('devil') or {}
+    for k in ('opposite_case', 'market_may_miss', 'if_down_10pct', 'if_big_up_missed', 'flip_evidence'):
+        if not nonempty(dv.get(k), 220): add(f'devil.{k} 缺少或超過 220 字')
+    # 預測
+    pr = ins.get('predictions'); ids = set()
+    if not (isinstance(pr, list) and 3 <= len(pr) <= 8): add('predictions 需 3～8 筆')
+    else:
+        hs = {p.get('horizon') for p in pr if isinstance(p, dict)}
+        for h in ('1d', '5d', '20d'):
+            if h not in hs: add(f'predictions 至少要有一筆 horizon={h}')
+        for p in pr:
+            if not isinstance(p, dict): add('predictions 每筆必須是物件'); continue
+            pid = p.get('id', '')
+            if not re.fullmatch(rf'{date.replace("-", "")}-\d{{2}}', str(pid)) or pid in ids: add(f'預測 id 必須是 {date.replace("-", "")}-NN 且不重複：{pid}')
+            ids.add(pid)
+            if p.get('horizon') not in HORIZONS or p.get('tag') not in TAGS: add(f'{pid} horizon／tag 不合法')
+            if p.get('metric') not in METRICS or p.get('op') not in OPS or not isinstance(p.get('value'), (int, float)) or isinstance(p.get('value'), bool): add(f'{pid} 必須有可檢查的 metric／op／value（metric 只能是 {list(METRICS)}）')
+            try:
+                v = dt.date.fromisoformat(p.get('verify_on', ''))
+                if v <= dt.date.fromisoformat(date) or v.weekday() >= 5: add(f'{pid} verify_on 必須是 {date} 之後的平日')
+            except ValueError: add(f'{pid} verify_on 日期格式錯誤')
+            for k in ('statement', 'basis', 'counter_evidence', 'fail_condition'):
+                if not nonempty(p.get(k), 220): add(f'{pid} 缺 {k}')
+            if not has_num(p.get('basis', '')): add(f'{pid} basis 必須引用數字證據')
+            if PROB.search(json.dumps(p, ensure_ascii=False)): add(f'{pid} 含假精確機率（禁止）')
+    tw = ins.get('tomorrow_watch')
+    if not (isinstance(tw, list) and len(tw) == 3 and all(nonempty(x.get('indicator'), 80) and nonempty(x.get('threshold'), 120) and nonempty(x.get('meaning'), 160) for x in tw)): add('tomorrow_watch 必須剛好 3 項（indicator／threshold／meaning）')
+    if PROB.search(json.dumps({k: v for k, v in ins.items() if k != 'predictions'}, ensure_ascii=False)): add('內容含假精確機率（禁止）')
+    # 覆盤必須與程式判定一致
+    rv = ins.get('review')
+    prev_files = [p for p in PRED.glob('*.json') if p.stem < date]
+    rf = rj(REV / f'{date}.json', {'items': []})
+    if prev_files:
+        if not isinstance(rv, dict) or rv.get('reviewed_on') != date: add('review.reviewed_on 必須等於今天（有前一日預測時必填）')
+        else:
+            mine = {x.get('prediction_id'): x.get('result') for x in rv.get('items', [])}; truth = {x['prediction_id']: x['result'] for x in rf['items']}
+            if mine != truth: add(f'review.items 必須與程式覆盤結果完全一致（reviews/{date}.json）；差異：{sorted(set(mine.items()) ^ set(truth.items()))[:4]}')
+            if truth:
+                cm = rv.get('commentary') or {}
+                for k in ('right', 'wrong', 'ignored_signals'):
+                    if not isinstance(cm.get(k), list): add(f'review.commentary.{k} 必須是清單（沒有就空清單）')
+                for k in ('timing', 'error_source', 'improve'):
+                    if not nonempty(cm.get(k), 220): add(f'review.commentary.{k} 缺少')
+    saved = rj(PRED / f'{date}.json')
+    if saved and any(saved.get(k) != ins.get(k) for k in ('predictions', 'tomorrow_watch')): add('今天已有存檔的預測：predictions／tomorrow_watch 必須與 analysis-history/predictions 內的原版完全相同（不可改寫，重跑時請原樣沿用）')
+    bad = cmd_chain()
+    if bad: add(f'預測檔雜湊鏈不完整：{bad[:2]}')
+    return P
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['validate', 'save', 'review', 'scoreboard', 'chain']); ap.add_argument('--date'); ap.add_argument('--market', default=str(REPO / 'docs' / 'market-analysis.json'))
+    a = ap.parse_args()
+    if a.cmd == 'chain': sys.exit(1 if cmd_chain() else 0)
+    if a.cmd == 'scoreboard': cmd_scoreboard(); return
+    if not a.date: ap.error('--date 必填')
+    if a.cmd == 'review': cmd_review(a.date)
+    elif a.cmd == 'save': sys.exit(cmd_save(a.date, a.market))
+    else:
+        P = validate(a.date, a.market)
+        print('自檢通過' if not P else '自檢未通過：\n- ' + '\n- '.join(P)); sys.exit(1 if P else 0)
+
+
+if __name__ == '__main__':
+    main()
