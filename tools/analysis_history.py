@@ -16,6 +16,7 @@ REPO = Path(__file__).resolve().parent.parent
 HIST = REPO / 'docs' / 'analysis-history'
 PRED, REV, FACTS, INS = HIST / 'predictions', HIST / 'reviews', HIST / 'facts', HIST / 'insights'
 SIGBT = REPO / 'docs' / 'signal-backtest.json'
+REGIME = REPO / 'docs' / 'market-regime.json'
 STATUS = {'red': '強勢多頭', 'orange': '多頭震盪', 'yellow': '趨勢轉弱', 'green': '空頭確認', 'white': '方向不明'}
 ACTION = {'red': '續抱、觀察加碼機會', 'orange': '續抱、提高警覺', 'yellow': '保護獲利、評估減碼', 'green': '降低曝險、評估退出', 'white': '等待確認'}
 METRICS = {'taiex_close': '驗證日加權指數收盤', 'taiex_return_pct': '預測日收盤到驗證日收盤的報酬率(%)', 'taiex_low_min': '期間最低價', 'taiex_high_max': '期間最高價',
@@ -121,6 +122,51 @@ def cmd_chain():
 
 
 # ───────── 計分板 ─────────
+WINDOWS = (20, 60, 120, 250)
+
+
+def first_hit_day(pred, made_on, F):
+    """條件第一次成立的日子（用來算提前預警天數）。只有路徑型指標（最低價、最高價）能知道第一次，其餘以驗證日計。"""
+    days = [d for d in sorted(F) if made_on < d <= pred['verify_on']]
+    m, op, v = pred['metric'], OPS[pred['op']], pred['value']
+    try:
+        if m == 'taiex_low_min': return next((d for d in days if op(F[d]['taiex']['low'], v)), None)
+        if m == 'taiex_high_max': return next((d for d in days if op(F[d]['taiex']['high'], v)), None)
+    except (KeyError, TypeError): return None
+    return days[-1] if days else None
+
+
+def window_stats(preds, done, F, od, ohlc, n_days):
+    """近 n_days 個交易日（以加權指數交易日計）內『做出』的預測：準確率、預警命中／誤報、漏報、平均提前預警天數。樣本不足一律不顯示比率。"""
+    cut = od[-n_days] if len(od) >= n_days else od[0]; last = od[-1]
+    P = [p for p in preds if p['made_on'] >= cut]
+    res = lambda p: done[p['id']]['result'] if p['id'] in done else '待驗證'
+    R = [p for p in P if res(p) in ('成立', '不成立')]
+    def rate(n, d, need=10): return round(n / d * 100, 1) if d >= need else None
+    out = {'from': cut, 'to': last, 'n_trading_days': min(n_days, len(od)), 'n_made': len(P), 'n_resolved': len(R), 'n_pending': sum(res(p) == '待驗證' for p in P),
+           'accuracy_pct': rate(sum(res(p) == '成立' for p in R), len(R))}
+    direction = [p for p in R if p['tag'] in ('direction', 'level', 'flow')]; out['direction_accuracy_pct'] = rate(sum(res(p) == '成立' for p in direction), len(direction))
+    w = [p for p in R if p['tag'] == 'warning']
+    out['warning'] = {'n_resolved': len(w), 'hit_rate_pct': rate(sum(res(p) == '成立' for p in w), len(w)), 'false_alarm_rate_pct': rate(sum(res(p) == '不成立' for p in w), len(w))}
+    leads = []
+    for p in w:
+        if res(p) == '成立':
+            hd = first_hit_day(p, p['made_on'], F)
+            if hd: leads.append(sum(1 for d in od if p['made_on'] < d <= hd))
+    out['avg_lead_days'] = round(sum(leads) / len(leads), 1) if leads else None; out['n_lead_samples'] = len(leads)
+    first = min((p['made_on'] for p in preds), default=None); tracked = missed = 0
+    for i in range(1, len(od)):
+        d = od[i]
+        if d < cut or not first or d <= first: continue
+        if (ohlc[d][3] / ohlc[od[i - 1]][3] - 1) * 100 > -3: continue
+        tracked += 1; lo = (dt.date.fromisoformat(d) - dt.timedelta(days=10)).isoformat()
+        if not any(p['tag'] == 'warning' and lo <= p['made_on'] < d <= p['verify_on'] for p in preds): missed += 1
+    out['big_drop_days'] = tracked; out['missed'] = missed; out['miss_rate_pct'] = rate(missed, tracked, 1)
+    out['note'] = '' if len(R) >= 10 else f'本視窗已判定 {len(R)} 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率'
+    if len(od) < n_days: out['note'] += f'（交易日資料只有 {len(od)} 天，視窗不足 {n_days} 天）'
+    return out
+
+
 def cmd_scoreboard():
     preds = all_predictions(); done = reviewed_ids(); F = load_facts()
     stats = {}
@@ -148,7 +194,8 @@ def cmd_scoreboard():
     warn['big_drop_days_tracked'] = covered + len(missed); warn['missed_warnings'] = missed; warn['note'] = '大跌日＝單日跌幅≥3% 且在第一筆預測之後；漏報＝前 10 天內沒有任何涵蓋該日的預警預測'
     # 近期覆盤明細（最近 20 筆）
     recent = sorted(done.values(), key=lambda x: (x['verify_on'], x['prediction_id']))[-20:]
-    out = {'generated_at': dt.datetime.now().strftime('%Y-%m-%d %H:%M'), 'first_prediction_date': first, 'n_predictions': len(preds), 'stats': stats, 'warnings': warn, 'recent_reviews': recent,
+    od_all = sorted(ohlc); windows = {str(n): window_stats(preds, done, F, od_all, ohlc, n) for n in WINDOWS} if od_all else {}
+    out = {'generated_at': dt.datetime.now().strftime('%Y-%m-%d %H:%M'), 'first_prediction_date': first, 'windows': windows, 'n_predictions': len(preds), 'stats': stats, 'warnings': warn, 'recent_reviews': recent,
            'caveat': '命中率需已判定 10 筆以上才顯示；樣本小時只作紀錄，不能當作預測能力的證明。'}
     wj(HIST / 'scoreboard.json', out); print('計分板已更新：預測', len(preds), '筆；已判定', len(done), '筆；漏報', len(missed)); return out
 
@@ -193,6 +240,30 @@ def signal_checks(date, ins, st):
             ycode = ((rj(sorted(prev)[-1], {}).get('insight') or {}).get('status') or {}).get('code')
             if ycode and st.get('code') and jc.get('changed') != (ycode != st.get('code')): add(f'judgement_change.changed 與實際不符：昨日狀態 {ycode}、今日 {st.get("code")}')
             if ycode and jc.get('previous_code') != ycode: add(f'judgement_change.previous_code 必須是昨日存檔的狀態 {ycode}')
+    return P
+
+
+def regime_checks(ins, st, market):
+    """統一燈號守則：燈號必須等於程式（market_regime.py）算出的結果、操作條件五項齊全且含價位與量能數字、風險等級不得與燈號矛盾、高檔反轉級別與程式一致。"""
+    P = []; add = P.append; rg = rj(REGIME)
+    if not rg or 'state' not in rg: return P
+    s = rg['state']; code = s['code']; ov = ins.get('status_override')
+    if st.get('code') != code:
+        if not (isinstance(ov, dict) and ov.get('regime_code') == code and nonempty(ov.get('reason'), 220) and has_num(ov.get('reason'))):
+            add(f'status.code 必須等於程式燈號 {code}（{s["label"]}）；要不同就必須填 status_override:{{regime_code:"{code}", reason:含數字的理由(220字內)}}')
+    cond = (ins.get('core') or {}).get('conditions') or {}
+    for k in ('hold', 'add', 'reduce', 'exit', 'reenter'):
+        v = cond.get(k)
+        if not (isinstance(v, list) and v and all(nonempty(x, 200) and has_num(x) for x in v)): add(f'core.conditions.{k} 需有含價位數字的條件清單（續抱 hold／加碼 add／減碼 reduce／退出 exit／重新進場 reenter 五項齊全）')
+    for k in ('add', 'reenter'):
+        if any(isinstance(x, str) and not re.search('量|成交', x) for x in (cond.get(k) or [])): add(f'core.conditions.{k} 每條都要有量能條件（成交額）')
+    rl = market.get('risk_level') or ''
+    if not any(w in rl for w in s['allowed_risk_levels']) and '風險等級' not in (st.get('reason') or ''):
+        add(f'risk_level「{rl}」與燈號 {s["label"]} 不一致（允許：{s["allowed_risk_levels"]}）；若確有理由，status.reason 必須說明「風險等級」為何不同')
+    tr = rg.get('top_reversal') or {}; rb = ins.get('risk_basis') or {}
+    if rb.get('top_reversal_level') != tr.get('level'): add(f'risk_basis.top_reversal_level 必須等於程式的高檔反轉級別 {tr.get("level")}（{tr.get("label")}）')
+    if (tr.get('level') or 0) >= 2 and (tr.get('validation') or {}).get('status') != '已驗證' and '停利' not in (rb.get('note') or ''):
+        add('高檔反轉預警≥2級但驗證狀態不是「已驗證」：risk_basis.note 必須說明這是「停利」紀律而不是預測')
     return P
 
 
@@ -290,6 +361,7 @@ def validate(date, market):
                 for k in ('timing', 'error_source', 'improve'):
                     if not nonempty(cm.get(k), 220): add(f'review.commentary.{k} 缺少')
     P += signal_checks(date, ins, st)
+    P += regime_checks(ins, st, m)
     saved = rj(PRED / f'{date}.json')
     if saved and any(saved.get(k) != ins.get(k) for k in ('predictions', 'tomorrow_watch')): add('今天已有存檔的預測：predictions／tomorrow_watch 必須與 analysis-history/predictions 內的原版完全相同（不可改寫，重跑時請原樣沿用）')
     bad = cmd_chain()

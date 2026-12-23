@@ -59,11 +59,11 @@
       k.body.append(h4('支撐與壓力', '#0f766e'), table(['', '壓力', '支撐'], rows));
     }
     const cond = c.conditions || {};
-    if (['add', 'reduce', 'exit'].some(x => (cond[x] || []).length)) {
+    if (['hold', 'add', 'reduce', 'exit', 'reenter'].some(x => (cond[x] || []).length)) {
       const g = el('div', '', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px');
-      [['加碼條件', 'add', RED], ['減碼條件', 'reduce', '#ca8a04'], ['退出條件', 'exit', GREEN]].forEach(([t, key, col]) => {
+      [['續抱條件', 'hold', '#0f766e'], ['加碼條件', 'add', RED], ['減碼條件', 'reduce', '#ca8a04'], ['退出條件', 'exit', GREEN], ['重新進場條件', 'reenter', '#6366f1']].forEach(([t, key, col]) => {
         if (!(cond[key] || []).length) return; const b = el('div', '', `background:#f8fafc;border-top:3px solid ${col};border-radius:8px;padding:8px 10px`); b.append(el('div', t, `font-weight:800;color:${col};font-size:12px`), list(cond[key], 'font-size:12px')); g.append(b);
-      }); k.body.append(h4('操作條件（條件成立才動作）', '#475569'), g);
+      }); k.body.append(h4('操作條件（價位＝點、成交額＝億元；條件成立才動作）', '#475569'), g);
     }
     if ((c.invalidate || []).length) k.body.append(h4('出現這些要推翻今日結論', '#b91c1c'), list(c.invalidate));
     if (c.confidence_note) k.body.append(el('div', c.confidence_note, 'font-size:11px;color:#64748b;margin-top:8px'));
@@ -186,6 +186,12 @@
       if ((w.missed_warnings || []).length) line.push(`漏報 ${w.missed_warnings.length} 次（${w.missed_warnings.map(x => x.date.slice(5).replace('-', '/') + ' ' + sfmt(x.change_pct, 1) + '%').join('、')}）`);
       const b = el('div', '', 'background:#f1f5f9;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:12px;color:#475569'); b.append(el('b', '預警有效性追蹤：'), list(line, 'margin-top:2px')); k.body.append(b);
     }
+    if (S && S.windows) {
+      const pc = v => (v === null || v === undefined ? '—' : v + '%'), W = S.windows;
+      const rows = Object.keys(W).sort((a, b) => a - b).map(n => { const w = W[n]; return [`近 ${n} 個交易日`, `${w.n_made}／${w.n_resolved}`, pc(w.accuracy_pct), pc(w.warning && w.warning.hit_rate_pct), pc(w.warning && w.warning.false_alarm_rate_pct), `${w.missed}／${w.big_drop_days}　${pc(w.miss_rate_pct)}`, w.avg_lead_days == null ? '—' : `${w.avg_lead_days} 日（${w.n_lead_samples} 筆）`]; });
+      k.body.append(h4('預測績效統計（近 20／60／120／250 個交易日；已判定不足 10 筆不顯示比率）', '#475569'), table(['視窗', '預測數／已判定', '準確率', '預警命中率', '預警誤報率', '漏報／大跌日 漏報率', '平均提前預警'], rows, true));
+      const notes = [...new Set(Object.values(W).map(w => w.note).filter(Boolean))]; if (notes.length) k.body.append(el('div', notes[0], 'font-size:11px;color:#b45309;margin-top:4px'));
+    }
     return k;
   }
 
@@ -196,6 +202,30 @@
     const e = bt.drawdown_events || {};
     k.body.append(el('div', `同期任意一天「5 日內回檔 ≥3%」的基準比率 ${bt.base_rate_pct}%；共 ${e.n_events ?? '—'} 波回檔，其中 ${e.n_missed_by_all_rules ?? '—'} 波事前沒有任何規則發出訊號（漏報率 ${e.miss_rate_pct ?? '—'}%）。`, 'font-size:12px;margin-top:4px'));
     k.body.append(el('div', bt.caveat, 'font-size:11px;color:#b45309;margin-top:4px')); return k;
+  }
+
+  const SCOL = { red: '#dc2626', orange: '#ea580c', white: '#64748b', yellow: '#ca8a04', green: '#16a34a' };
+  function regimeCard(R) {
+    if (!R || !R.state) return null; const s = R.state, tr = R.top_reversal || {}, ev = R.top_eval || {};
+    const k = card('燈號判斷標準、高檔反轉預警與獲利保護', `程式依價格與成交金額計算｜資料日 ${R.as_of}`);
+    k.body.append(el('div', `${s.icon} ${s.label}｜${s.action}（已持續 ${s.days_in_state} 個交易日${s.raw_label && s.raw_label !== s.label ? `；今日原始判定 ${s.raw_label}，需連續 2 日才切換` : ''}）`, `font-size:14px;font-weight:900;color:${SCOL[s.code]}`));
+    k.body.append(list(s.reasons));
+    k.body.append(h4('五種燈號的判斷標準（網站與本機共用，由程式執行，AI 不得自訂）', '#475569'), list(R.criteria_text));
+    const strip = el('div', '', 'display:flex;height:16px;border-radius:4px;overflow:hidden;margin:8px 0 2px');
+    (R.history || []).forEach(h => { const b = el('div', '', `flex:1;background:${h.state ? SCOL[h.state] : '#e2e8f0'}`); b.title = `${h.date} ${h.state ? R.criteria[h.state] : '資料不足'}｜高檔反轉級別 ${h.top}`; strip.append(b); });
+    k.body.append(h4('近 250 個交易日燈號走勢（滑鼠停在色塊上看日期）', '#0ea5e9'), strip);
+    const st = R.state_stats || {}, nm = { red: '🔴 強勢多頭', orange: '🟠 多頭震盪', white: '⚪ 方向不明', yellow: '🟡 趨勢轉弱', green: '🟢 空頭確認' };
+    k.body.append(table(['燈號', '出現天數', '後續20日再跌≥5%的比率', '市場基準', '倍率', '後20日平均報酬'], Object.keys(nm).map(c => { const x = (st[c] || {}), y = x['20'] || {}; return [nm[c], String(y.n_days ?? 0), x.p_down5_20d_pct == null ? '—' : x.p_down5_20d_pct + '%', x.base_p_down5_20d_pct == null ? '—' : x.base_p_down5_20d_pct + '%', x.downside_lift == null ? '—' : String(x.downside_lift), y.mean_ret_pct == null ? '—' : sfmt(y.mean_ret_pct, 2) + '%']; }), true));
+    k.body.append(el('div', '倍率＞1＝該燈號之後下跌風險高於平均。這是歷史描述，不是預測；出現天數少的燈號（例如⚪）不能下結論。', 'font-size:11px;color:#64748b'));
+    k.body.append(h4(`高檔反轉預警：${tr.label}級（${tr.advice || ''}）`, tr.level >= 2 ? '#dc2626' : '#ca8a04'));
+    if ((tr.triggers || []).length) k.body.append(list(tr.triggers));
+    if (tr.drawdown_from_high_pct != null) k.body.append(el('div', `距近 60 日最高收盤（${tr.high_date}）${sfmt(tr.drawdown_from_high_pct, 1)}%，高點至今 ${tr.days_since_high} 個交易日。`, 'font-size:12px'));
+    const pp = tr.profit_protection || {}; k.body.append(table(['級別', '獲利保護動作'], Object.keys(pp).map(l => [l, { t: pp[l].join('；'), css: 'text-align:left' }])));
+    k.body.append(el('div', `驗證狀態：${(tr.validation || {}).status}｜不可單獨升降燈號或風險等級。歷史 ${ev.n_warning_events} 次預警事件：命中 ${ev.hit_rate_pct}%、誤報 ${ev.false_alarm_rate_pct}%（市場基準 ${ev.base_rate_pct}%，倍率 ${ev.lift}）；預警後 20 日平均報酬 ${sfmt(ev.mean_ret20_after_warning_pct, 2)}%（全部日子 ${sfmt(ev.mean_ret20_all_days_pct, 2)}%）。${ev.note || ''}`, 'font-size:12px;color:#b45309;margin-top:4px'));
+    if ((tr.aux_evidence_unvalidated || []).length) { k.body.append(h4('輔助證據（未驗證／低於基準，不改變燈號與預警級別）', '#64748b'), list(tr.aux_evidence_unvalidated.map(a => `${a.id} ${a.name}｜${a.status}`))); }
+    const cs = R.reversal_cases || [];
+    if (cs.length) k.body.append(details(`展開：歷史 ${cs.length} 次高檔反轉案例（預警出現時已回落多少）`, table(['高點日', '高點', '最大回落', '觀察', '預警', '確認'], cs.map(c => { const g = l => (c.warnings[l] ? `${c.warnings[l].date.slice(5)}｜高點後 ${c.warnings[l].days_after_peak} 日｜已回落 ${c.warnings[l].drawdown_at_warning_pct}%` : '—'); return [c.peak_date, fmt(c.peak_close, 0), c.max_drawdown_pct + '%', g('觀察'), g('預警'), g('確認')]; }))));
+    k.body.append(el('div', R.caveat, 'font-size:11px;color:#b45309;margin-top:4px')); return k;
   }
 
   const SBCOL = { '已驗證': '#16a34a', '未驗證': '#ca8a04', '低於基準': '#dc2626', '無訊號樣本': '#64748b' };
@@ -233,11 +263,11 @@
     const banner = [...panel.children].find(x => x.style && x.style.background && x.style.background.includes('linear-gradient')); if (!banner) return;
     busy = true;
     try {
-      const [M, F, S, SB] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json')]);
+      const [M, F, S, SB, R] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json'), get('market-regime.json')]);
       if (panel.querySelector('#insight-root') || !banner.isConnected) return;
       const root = el('div'); root.id = 'insight-root'; const ins = M && M.insight;
       if (!ins) { busy = false; return; }
-      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), signalBacktest(SB), backtest(F));
+      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), regimeCard(R), signalBacktest(SB), backtest(F));
       if (F) root.append(el('div', `事實資料更新：${F.generated_at}（涵蓋 ${F.facts_days} 個交易日）。數字由程式從證交所、櫃買、期交所官方資料計算；國際市場為 Yahoo（非官方）；null／「—」＝尚未公布或查不到，不估算。以上僅描述數據與推論，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin:-6px 2px 16px;line-height:1.6'));
       banner.after(root);
     } catch (e) { console.error('分析區塊載入失敗', e); } finally { busy = false; }
