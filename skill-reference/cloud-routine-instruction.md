@@ -23,6 +23,7 @@ c. 完整讀 docs/market-facts.json；若存在也讀 docs/analysis-history/scor
 【黑K/回檔分析觸發條件】當台股出現連續2根以上收跌、或當日回跌跌破前低時，必須套用 black-candle-pullback-module.md 的檢查順序做分析並套入六分類之一，不可因量縮簡單判定安全，也不可看到三根黑K就直接判定趨勢結束。若未觸發不需套用。（market-facts.json 的 technical.patterns 已提供連續收跌天數、連續黑K數、跌破前20日低等旗標。）
 
 ═══ 第二步：確認日期與是否交易日，注意時區 ═══
+【休市日（2026-12-25 新增，硬性）】台北日期若是證交所公告的休市日（週末、國定假日，例如 2026-12-25 行憲紀念日、2027-01-01 開國紀念日），今天就沒有新的交易日資料：不要發布當日分析、不要存預測、不要 commit，直接結束（最終回覆只寫「今天休市，略過」）。判斷以證交所公告為準；docs/analysis-history/holidays_supplement.json 與 holidays.json 是程式用的休市表，可能漏列（官方 API 不涵蓋已過年份），發現漏列時要在 verification_note 與最終回覆說明，不可假裝是交易日。另外：predictions 的 verify_on 絕對不可以是休市日（含週末），遇休市改成下一個交易日（程式會擋下）。
 先確認今天的Asia/Taipei日期時間。若沙箱輪到的時間換算成台北時間後已跨到隔天凌晨且台股還沒開盤，要判定為「前一個交易日的延續」。只有當「現有檔案已是最新交易日完整版本、且已含 insight、且 docs/analysis-history/predictions/ 已有該交易日的存檔」時才略過不發布；若只是缺 insight 或缺預測存檔，要補做。
 
 ═══ 第三步：查核數據 ═══

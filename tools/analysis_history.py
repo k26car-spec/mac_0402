@@ -12,6 +12,7 @@
 import argparse, datetime as dt, hashlib, json, re, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))      # 不論用什麼方式執行（含 python -I），都找得到同資料夾的 thesis.py、market_depth.py
 REPO = Path(__file__).resolve().parent.parent
 HIST = REPO / 'docs' / 'analysis-history'
 PRED, REV, FACTS, INS = HIST / 'predictions', HIST / 'reviews', HIST / 'facts', HIST / 'insights'
@@ -37,10 +38,32 @@ def load_facts(): return {d: rj(FACTS / f'{d}.json') for d in facts_days()}
 
 
 # ───────── 預測評估 ─────────
+HOLIDAYS = HIST / 'holidays.json'
+SUPPLEMENT = HIST / 'holidays_supplement.json'
+
+
+def known_closed():
+    """已知休市日＝官方休市表＋附出處的人工補充。（只讀本機檔，不連網。）"""
+    out = set((rj(SUPPLEMENT, {}) or {}).keys())
+    for rows in (rj(HOLIDAYS, {}) or {}).values():
+        for d, name, desc in rows:
+            if ('開始交易' in name or '最後交易' in name) and '放假' not in desc: continue
+            if '放假' in desc or '無交易' in (name + desc) or '休市' in (name + desc): out.add(d)
+    return out
+
+
+def is_closed(day):
+    return dt.date.fromisoformat(day).weekday() >= 5 or day in known_closed()
+
+
 def evaluate(pred, made_on, F):
     """回傳 (result, actual, detail)。result：成立／不成立／待驗證／資料缺。只用事實檔，缺資料就說缺，不估算。"""
-    days = sorted(F); v = pred['verify_on']
+    days = sorted(F); v = pred['verify_on']; note = ''
     if not days or days[-1] < v: return '待驗證', None, '驗證日尚未到'
+    if v not in F and is_closed(v):                    # 原定驗證日是休市日（週末或官方休市）：改以下一個交易日判定，並寫明
+        nxt = [d for d in days if d > v]
+        if not nxt: return '待驗證', None, f'原定驗證日 {v} 休市，等下一個交易日'
+        note = f'（原定驗證日 {v} 休市，改以下一個交易日 {nxt[0]} 判定）'; v = nxt[0]
     win = [d for d in days if made_on < d <= v]
     if not win: return '資料缺', None, f'{made_on} 之後到 {v} 沒有事實檔'
     last = win[-1]; m = pred['metric']
@@ -63,7 +86,7 @@ def evaluate(pred, made_on, F):
         return '資料缺', None, '事實檔缺必要欄位'
     if actual is None: return '資料缺', None, '期間內有日期缺資料'
     ok = OPS[pred['op']](actual, pred['value'])
-    return ('成立' if ok else '不成立'), round(actual, 2), f'{METRICS[m]}＝{actual:,.2f}（條件：{OPSYM[pred["op"]]} {pred["value"]:,}；視窗 {win[0]}～{win[-1]}）'
+    return ('成立' if ok else '不成立'), round(actual, 2), f'{METRICS[m]}＝{actual:,.2f}（條件：{OPSYM[pred["op"]]} {pred["value"]:,}；視窗 {win[0]}～{win[-1]}）' + note
 
 
 def all_predictions():
@@ -104,6 +127,7 @@ def cmd_save(date, market):
     if not snap.exists():   # 每日完整分析內容存檔（只新增，不改寫）
         wj(snap, {'date': date, 'generated_at': m.get('generated_at'), 'risk_level': m.get('risk_level'), 'taiex': (m.get('index_snapshot') or {}).get('taiex'), 'insight': ins})
     cmd_register_update(date, market)
+    import thesis as TH; TH.commit(date, market)
     p = PRED / f'{date}.json'
     if p.exists():
         old = rj(p); same = all(old.get(k) == body.get(k) for k in ('predictions', 'tomorrow_watch', 'status'))
@@ -434,6 +458,94 @@ def v2_checks(date, ins, market, F):
     return P
 
 
+THESIS_STATUS = REPO / 'docs' / 'thesis-status.json'
+DIRECTIONS = {'up': '大漲', 'down': '大跌', 'flat': '盤整'}
+REWRITE = re.compile(r'修正(原始)?假設|重新定義(原始)?假設|改變(原始)?買進理由|調整(原始)?(投資)?假設|(原始)?假設(已|需)?(改為|改成)|重新解釋(當初|原始)')
+TRADE_WORDS = re.compile(r'建議(立即)?(買進|賣出|加碼|減碼)|買進訊號|賣出訊號|立即(買進|賣出)|(升級|提高)為(買進|賣出)')
+
+
+def thesis_checks(date, ins):
+    """每次漲跌都重新驗證原始投資假設：AI 必須逐日更新 AI 查證條件、依程式算出的狀態寫重驗（支持／反方／失效條件／下次驗證）、
+    大漲查原利空是否消失、大跌查假設條件是否破壞、盤整查內部變化。原始假設不得修改；未驗證門檻只能提高研究強度。"""
+    P = []; add = P.append; st = rj(THESIS_STATUS)
+    if not st or 'theses' not in st: return P
+    import thesis as TH
+    for x in TH.verify_defs(): add(x)
+    if st.get('as_of') != date: add(f'thesis-status.json 不是 {date} 的資料（{st.get("as_of")}），請先執行 python3 tools/thesis.py run'); return P
+    tv = ins.get('thesis_view')
+    if not isinstance(tv, dict): return P + ['缺 thesis_view（投資假設重驗：direction_check／ai_conditions／reviews／event_flags／stock_breadth_note／research_only_note）']
+    # AI 查證條件：每天都要更新（即使股價沒大幅波動，也要追蹤支撐條件是否逐步惡化）
+    need = {(x['thesis_id'], x['condition_id']) for x in st.get('ai_conditions_needed', [])}
+    ai = tv.get('ai_conditions'); got = {}
+    if not isinstance(ai, list): add('thesis_view.ai_conditions 必須是清單（每個 AI 查證條件每天都要更新）'); ai = []
+    for u in ai:
+        if not isinstance(u, dict): add('ai_conditions 每項必須是物件'); continue
+        key = (u.get('thesis_id'), u.get('condition_id')); got[key] = u
+        if key not in need: add(f'ai_conditions 含不存在的條件 {key}'); continue
+        if u.get('status') not in TH.STATES: add(f'{key} status 必須是 {list(TH.STATES)}')
+        if not nonempty(u.get('evidence'), 300): add(f'{key} 缺 evidence（來源名稱＋日期；查不到就寫「資料不足」並把 status 標待確認）')
+        elif u.get('status') == '成立' and '資料不足' in u['evidence']: add(f'{key}：證據寫資料不足，status 不得標「成立」，請標「待確認」（資料不足不得視為安全）')
+        elif u.get('status') in ('成立', '受損', '已破壞') and not has_num(u['evidence']) and '資料不足' not in u['evidence']: add(f'{key}：證據需含數字或具體日期')
+        try:
+            if dt.date.fromisoformat(u.get('next_check', '')) <= dt.date.fromisoformat(date): add(f'{key} next_check 必須是 {date} 之後的日期（下一次驗證時間）')
+        except ValueError: add(f'{key} next_check 日期格式錯誤')
+    for k in sorted(need - set(got)): add(f'ai_conditions 缺少 {k[0]} 的條件 {k[1]}（每天都要更新）')
+    fin = TH.final_status(st, [u for u in ai if isinstance(u, dict) and (u.get('thesis_id'), u.get('condition_id')) in need and u.get('status') in TH.STATES])
+    rv = st['reverify']; flags = tv.get('event_flags')
+    if not isinstance(flags, list) or any(not nonempty(x, 200) for x in flags): add('thesis_view.event_flags 必須是清單（沒有就空陣列；重大政策、產業供需反轉、獲利下修、法人異常撤資等事件要列出，列出即強制重驗）')
+    forced = bool(rv.get('required')) or bool(flags)
+    # 方向檢查
+    dc = tv.get('direction_check') or {}
+    if dc.get('direction') != rv.get('direction'): add(f'direction_check.direction 必須等於程式判定的「{rv.get("direction")}」（大盤單日 {rv.get("ret_pct")}%）')
+    if not (nonempty(dc.get('summary'), 300) and has_num(dc.get('summary', ''))): add('direction_check.summary 需含數字，說明這次漲跌後重新驗證了什麼')
+    worse = [tid for tid, v in fin.items() if v[0] in ('受損', '已破壞')]
+    if rv.get('direction') == 'up':
+        o = dc.get('original_causes_resolved') or {}
+        if not (o.get('status') in RISK_STATUS and nonempty(o.get('evidence'), 300) and has_num(o.get('evidence', ''))): add('大漲日：direction_check.original_causes_resolved 必須回答當初造成下跌的原因是否消失（status 五類風險狀態＋含數字證據）；沒有充分證據不得寫風險解除')
+        elif o.get('status') == '風險解除' and worse: add(f'大漲日：程式顯示假設 {worse} 仍受損或已破壞，不得宣稱原始利空已解除')
+    elif rv.get('direction') == 'down':
+        o = dc.get('thesis_conditions_damaged') or {}
+        if not (isinstance(o.get('damaged'), bool) and isinstance(o.get('which'), list) and nonempty(o.get('evidence'), 300)): add('大跌日：direction_check.thesis_conditions_damaged 必須回答 {damaged(bool), which[假設或條件 id], evidence}（支撐投資價值的條件是否被破壞）')
+        elif o['damaged'] is False and worse: add(f'大跌日：程式顯示假設 {worse} 已受損或破壞，不得寫成沒有被破壞')
+        elif o['damaged'] is True and not o['which']: add('大跌日：damaged=true 時 which 必須列出受損的假設或條件')
+    else:
+        q = [t['id'] for t in rv.get('triggers', []) if t['id'] in ('quiet_weakening', 'quiet_strengthening')]
+        o = dc.get('flat_internal_change') or {}
+        if q:
+            want = '悄悄轉弱' if q[0] == 'quiet_weakening' else '悄悄轉強'
+            if o.get('status') != want or not nonempty(o.get('evidence'), 300): add(f'盤整日：程式偵測到內部{want}，direction_check.flat_internal_change 必須回答 status＝「{want}」並附證據')
+        elif not (o.get('status') in ('悄悄轉弱', '悄悄轉強', '無明顯變化') and nonempty(o.get('evidence'), 300)): add('盤整日：direction_check.flat_internal_change 必須回答 status（悄悄轉弱／悄悄轉強／無明顯變化）與證據（確認市場內部是否正在悄悄轉弱或轉強）')
+    # 逐項重驗
+    changed = {t['id'] for t in st['theses'] if t.get('changed_since_previous') or (t.get('previous_status') and fin[t['id']][0] != t['previous_status'])}
+    need_rv = {t['id'] for t in st['theses']} if forced else changed
+    reviews = {r.get('thesis_id'): r for r in tv.get('reviews') or [] if isinstance(r, dict)}
+    for tid in sorted(need_rv):
+        r = reviews.get(tid)
+        if not r: add(f'假設 {tid} 必須重驗（{"漲跌分級或異常觸發" if forced else "狀態有變化"}）：thesis_view.reviews 缺這一項'); continue
+        s, hc, why, _ = fin[tid]
+        if r.get('status') != s: add(f'reviews {tid}：status 必須等於程式彙整結果「{s}」（{why}）')
+        if r.get('horizon_assessment') != hc: add(f'reviews {tid}：horizon_assessment 必須等於程式判定「{hc}」（短期價格波動／中期趨勢轉弱／長期投資價值受損／無）')
+        for k in ('supporting', 'counter', 'invalidation'):
+            if not (isinstance(r.get(k), list) and r[k] and all(nonempty(x, 240) for x in r[k])): add(f'reviews {tid}：{k} 必須列出至少一項（支持證據、反方證據、失效條件；成立也要寫反方證據）')
+        try:
+            if dt.date.fromisoformat(r.get('next_check', '')) <= dt.date.fromisoformat(date): add(f'reviews {tid}：next_check 必須是 {date} 之後的日期（下一次驗證時間）')
+        except ValueError: add(f'reviews {tid}：next_check 日期格式錯誤')
+    # 不得事後改假設、不得把研究強度寫成買賣訊號
+    for tid_, r_ in reviews.items():
+        if 'original_text' in r_ or 'revised_text' in r_: add(f'reviews {tid_}：不得改寫原始假設文字')
+    blob = json.dumps(tv, ensure_ascii=False)
+    if REWRITE.search(blob): add('thesis_view 出現修改原始假設的說法；原始假設不得修改、不得事後改買進理由，要改看法請在 event_flags／reviews 說明證據，新假設要由使用者新增')
+    if TRADE_WORDS.search(blob): add('thesis_view 不得出現買賣建議字樣；重驗只代表提高研究強度，未經回測驗證的門檻不得直接升級買賣決策')
+    if not (nonempty(tv.get('research_only_note'), 240) and '研究' in tv['research_only_note']): add('thesis_view.research_only_note 必須註明重驗只是提高研究強度（含「研究」），不是買賣訊號')
+    unv = [t['id'] for t in rv.get('triggers', []) if t.get('validation_status') != '已驗證']
+    if tv.get('escalates_trade_decision') is not False: add('thesis_view.escalates_trade_decision 必須是 false（觸發門檻未經回測與樣本外驗證' + (f'：{unv}' if unv else '') + '，不得直接升級買賣決策）')
+    # 大盤轉弱不可直接判定所有個股轉空
+    reg_state = (rj(REGIME) or {}).get('state', {}).get('code')
+    if worse or reg_state in ('yellow', 'green'):
+        if not (nonempty(tv.get('stock_breadth_note'), 400) and has_num(tv.get('stock_breadth_note', ''))): add('thesis_view.stock_breadth_note 必須說明大盤轉弱時個股相對強弱與受影響程度（引用 thesis-status.json 的 sector_relative、market-depth.json 的廣度數字），不可直接判定所有個股轉空')
+    return P
+
+
 def validate(date, market):
     m = rj(Path(market)); ins = m.get('insight'); P = []; F2 = load_facts()
     add = lambda msg: P.append(msg)
@@ -504,6 +616,7 @@ def validate(date, market):
             try:
                 v = dt.date.fromisoformat(p.get('verify_on', ''))
                 if v <= dt.date.fromisoformat(date) or v.weekday() >= 5: add(f'{pid} verify_on 必須是 {date} 之後的平日')
+                elif v.isoformat() in known_closed(): add(f'{pid} verify_on {v} 是休市日（證交所公告），請改成下一個交易日')
             except ValueError: add(f'{pid} verify_on 日期格式錯誤')
             for k in ('statement', 'basis', 'counter_evidence', 'fail_condition'):
                 if not nonempty(p.get(k), 220): add(f'{pid} 缺 {k}')
@@ -530,6 +643,7 @@ def validate(date, market):
     P += signal_checks(date, ins, st)
     P += regime_checks(ins, st, m)
     P += v2_checks(date, ins, m, F2)
+    P += thesis_checks(date, ins)
     saved = rj(PRED / f'{date}.json')
     if saved and any(saved.get(k) != ins.get(k) for k in ('predictions', 'tomorrow_watch')): add('今天已有存檔的預測：predictions／tomorrow_watch 必須與 analysis-history/predictions 內的原版完全相同（不可改寫，重跑時請原樣沿用）')
     bad = cmd_chain()

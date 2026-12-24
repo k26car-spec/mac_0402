@@ -150,5 +150,26 @@ class TestCalendar(unittest.TestCase):
         c = D.calendar('2027-01-04'); self.assertTrue(c['by_horizon']); self.assertTrue(all(k.endswith('個交易日') or k.endswith('天') for k in c['by_horizon']))
 
 
+
+class TestHolidayLoading(unittest.TestCase):
+    def test_regroup_uses_row_years_not_query_years(self):
+        old = {'2026': [['2027-01-01', 'a', '放假'], ['2027-02-04', 'b', '放假']], '2027': [['2027-01-01', 'a', '放假']]}
+        r = D.regroup(old); self.assertEqual(list(r), ['2027']); self.assertEqual(len(r['2027']), 2)
+    def test_supplement_closes_a_day_the_api_does_not_cover(self):
+        import tempfile, json as j
+        with tempfile.TemporaryDirectory() as d:
+            old = D.SUPPLEMENT; D.SUPPLEMENT = Path(d) / 's.json'; D.SUPPLEMENT.write_text(j.dumps({'2026-12-25': {'name': '行憲紀念日'}}))
+            try:
+                cl = D.closed_dates({'2027': [['2027-01-01', '開國紀念日', '放假']]}); self.assertIn('2026-12-25', cl); self.assertIn('2027-01-01', cl)
+                orig = D.load_holidays; D.load_holidays = lambda years=None: {'2027': [['2027-01-01', '開國紀念日', '放假']]}
+                try:
+                    c = D.calendar('2026-12-24'); first = [e for e in c['events'] if e['category'] == '期貨結算'][0]
+                    self.assertEqual(c['calendar_days_check'] if 'calendar_days_check' in c else 0, 0)
+                    nxt = dict((e['date'], e['trading_days_ahead']) for e in c['events'] if e['trading_days_ahead'])
+                    self.assertNotIn('2026-12-25', nxt)                                    # 休市日不會被當成交易日
+                    self.assertEqual(nxt.get('2026-12-30'), 3)                             # 12/28、12/29、12/30 → 第 3 個交易日
+                finally: D.load_holidays = orig
+            finally: D.SUPPLEMENT = old
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

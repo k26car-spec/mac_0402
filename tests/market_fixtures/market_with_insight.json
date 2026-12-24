@@ -595,6 +595,144 @@
    "against": [
     "範例：適用檢查僅少數符合、成交量縮、收盤仍在 MA20 之下、程式燈號仍是空頭確認"
    ]
+  },
+  "thesis_view": {
+   "direction_check": {
+    "direction": "up",
+    "summary": "範例：大盤 +2.06%，重新檢查 6 條原始假設；2 條受損或已破壞",
+    "original_causes_resolved": {
+     "status": "風險延後",
+     "evidence": "範例：晶片出口管制法案尚未簽署也未生效，電子零組件類指數單日 -6.96% 的原因沒有解除證據"
+    }
+   },
+   "ai_conditions": [
+    {
+     "thesis_id": "T2",
+     "condition_id": "T2-3",
+     "status": "成立",
+     "evidence": "範例：雲端業者資本支出指引維持 1 項未下修（法說會 2026-12-20）",
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T3",
+     "condition_id": "T3-1",
+     "status": "成立",
+     "evidence": "範例：雲端業者資本支出指引維持 1 項未下修（法說會 2026-12-20）",
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T3",
+     "condition_id": "T3-2",
+     "status": "待確認",
+     "evidence": "範例：資料不足，尚未查到可靠來源",
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T6",
+     "condition_id": "T6-2",
+     "status": "成立",
+     "evidence": "範例：雲端業者資本支出指引維持 1 項未下修（法說會 2026-12-20）",
+     "next_check": "2026-12-31"
+    }
+   ],
+   "reviews": [
+    {
+     "thesis_id": "T1",
+     "status": "已破壞",
+     "horizon_assessment": "中期趨勢轉弱",
+     "supporting": [
+      "範例：核心條件連續兩日已破壞：T1-1、T1-2"
+     ],
+     "counter": [
+      "範例：反方證據——單日表現不足以代表中期趨勢"
+     ],
+     "invalidation": [
+      "範例：收盤再跌破 34,848（近60日低）或核心條件連兩日破壞"
+     ],
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T2",
+     "status": "成立",
+     "horizon_assessment": "無",
+     "supporting": [
+      "範例：所有已查證條件成立"
+     ],
+     "counter": [
+      "範例：反方證據——單日表現不足以代表中期趨勢"
+     ],
+     "invalidation": [
+      "範例：收盤再跌破 34,848（近60日低）或核心條件連兩日破壞"
+     ],
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T3",
+     "status": "成立",
+     "horizon_assessment": "無",
+     "supporting": [
+      "範例：所有已查證條件成立（另有 1 項待確認）"
+     ],
+     "counter": [
+      "範例：反方證據——單日表現不足以代表中期趨勢"
+     ],
+     "invalidation": [
+      "範例：收盤再跌破 34,848（近60日低）或核心條件連兩日破壞"
+     ],
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T4",
+     "status": "受損",
+     "horizon_assessment": "中期趨勢轉弱",
+     "supporting": [
+      "範例：條件受損或剛破壞（尚未連續兩日）：T4-2受損"
+     ],
+     "counter": [
+      "範例：反方證據——單日表現不足以代表中期趨勢"
+     ],
+     "invalidation": [
+      "範例：收盤再跌破 34,848（近60日低）或核心條件連兩日破壞"
+     ],
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T5",
+     "status": "成立",
+     "horizon_assessment": "無",
+     "supporting": [
+      "範例：所有已查證條件成立"
+     ],
+     "counter": [
+      "範例：反方證據——單日表現不足以代表中期趨勢"
+     ],
+     "invalidation": [
+      "範例：收盤再跌破 34,848（近60日低）或核心條件連兩日破壞"
+     ],
+     "next_check": "2026-12-31"
+    },
+    {
+     "thesis_id": "T6",
+     "status": "成立",
+     "horizon_assessment": "無",
+     "supporting": [
+      "範例：所有已查證條件成立"
+     ],
+     "counter": [
+      "範例：反方證據——單日表現不足以代表中期趨勢"
+     ],
+     "invalidation": [
+      "範例：收盤再跌破 34,848（近60日低）或核心條件連兩日破壞"
+     ],
+     "next_check": "2026-12-31"
+    }
+   ],
+   "event_flags": [
+    "範例：美國 AI 晶片出口管制法案（國會已通過，待簽署）"
+   ],
+   "stock_breadth_note": "範例：近20日類股相對加權，生技醫療 +21 個百分點、塑膠 -15；12 類股中 8 類優於大盤，所以大盤轉弱不能直接判定所有個股轉空，個股要看自身論點與相對強弱",
+   "research_only_note": "範例：以上重驗只是提高研究強度，門檻未經回測驗證，不是買賣訊號",
+   "escalates_trade_decision": false
   }
  }
 }

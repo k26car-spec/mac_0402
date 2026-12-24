@@ -22,11 +22,16 @@ class Base(unittest.TestCase):
         self.market = Path(self.tmp.name) / 'market.json'
         self.old_sigbt = ah.SIGBT; ah.SIGBT = Path(self.tmp.name) / 'no_backtest.json'   # 預設不啟用預警有效性檢查
         self.old_rg0 = ah.REGIME; ah.REGIME = Path(self.tmp.name) / 'no_regime.json'     # 預設不啟用統一燈號檢查
+        import thesis as _TH; self._TH = _TH; self.old_th = (ah.THESIS_STATUS, _TH.OUT, _TH.REG, _TH.DEFS)
+        ah.THESIS_STATUS = Path(self.tmp.name) / 'no_thesis_status.json'; _TH.OUT = Path(self.tmp.name) / 'th_status.json'; _TH.REG = Path(self.tmp.name) / 'th_reg.json'   # 預設不啟用投資假設重驗檢查，也不寫真實登記簿
+        self.old_hol = (ah.HOLIDAYS, ah.SUPPLEMENT); ah.HOLIDAYS = Path(self.tmp.name) / 'hol.json'; ah.SUPPLEMENT = Path(self.tmp.name) / 'supp.json'   # 預設不使用真實休市表
         self.old_v2 = (ah.DEPTH_JSON, ah.REGISTER); ah.DEPTH_JSON = Path(self.tmp.name) / 'no_depth.json'; ah.REGISTER = Path(self.tmp.name) / 'risk_register.json'   # 預設不啟用 V2 檢查
     def tearDown(self):
         ah.SIGBT = self.old_sigbt
         ah.REGIME = self.old_rg0
         ah.DEPTH_JSON, ah.REGISTER = self.old_v2
+        ah.HOLIDAYS, ah.SUPPLEMENT = self.old_hol
+        ah.THESIS_STATUS, self._TH.OUT, self._TH.REG, self._TH.DEFS = self.old_th
         ah.HIST, ah.PRED, ah.REV, ah.FACTS, ah.INS = self.old; self.tmp.cleanup()
 
     def write_market(self, m): self.market.write_text(json.dumps(m, ensure_ascii=False))
@@ -98,6 +103,9 @@ class TestValidate(Base):
     def run_v(self, m, date='2026-12-23'):
         self.write_market(m); return ah.validate(date, str(self.market))
     def test_good_sample_passes(self): self.assertEqual(self.run_v(FIX), [])
+    def test_validator_rejects_prediction_verified_on_a_holiday(self):
+        ah.SUPPLEMENT.write_text(json.dumps({'2026-12-24': {}})); m = copy.deepcopy(FIX); p = m['insight']['predictions'][0]; p['verify_on'] = '2026-12-24'
+        P = self.run_v(m); self.assertTrue(any('休市日' in x for x in P))
     def mutate(self, fn):
         m = copy.deepcopy(FIX); fn(m['insight']); return self.run_v(m)
     def test_rejects_fake_precision(self):
@@ -116,7 +124,7 @@ class TestValidate(Base):
         self.write_market(FIX); ah.cmd_save('2026-12-23', str(self.market))
         self.write_facts({'2026-12-23': (37271.13, 37263.14, 38658.49, 104.37, -98603, 4202.3, -41.03, 7329.87), '2026-12-24': (37500.0, 37100.0, 37700.0, 60.0, -97000, 4190.0, -12.3, 6500.0)})
         ah.cmd_review('2026-12-24')
-        m = copy.deepcopy(FIX); m['insight']['predictions'] = [dict(x, id=x['id'].replace('20261223', '20261224'), verify_on={'2026-12-24': '2026-12-25', '2026-12-30': '2026-12-31', '2026-12-31': '2027-01-01', '2027-01-21': '2027-01-22'}[x['verify_on']]) for x in FIX['insight']['predictions']]
+        m = copy.deepcopy(FIX); m['insight']['predictions'] = [dict(x, id=x['id'].replace('20261223', '20261224'), verify_on={'2026-12-24': '2026-12-25', '2026-12-30': '2026-12-31', '2026-12-31': '2027-01-04', '2027-01-21': '2027-01-22'}[x['verify_on']]) for x in FIX['insight']['predictions']]
         m['insight']['review'] = {'reviewed_on': '2026-12-24', 'items': [{'prediction_id': '20261223-01', 'result': '不成立'}], 'commentary': {'right': [], 'wrong': [], 'ignored_signals': [], 'timing': 'x', 'error_source': 'x', 'improve': 'x'}}   # AI 想把成立改成不成立
         P = self.run_v(m, '2026-12-24'); self.assertTrue(any('完全一致' in x for x in P))
         m['insight']['review']['items'] = [{'prediction_id': '20261223-01', 'result': '成立'}]
@@ -323,6 +331,113 @@ class TestV2Example(Base):
         self.assertEqual(ah.v2_checks('2026-12-23', FIX['insight'], {}, {}), [])
     def test_example_has_all_v2_blocks(self):
         for k in ('risk_tracking', 'event_scenarios', 'supply_chain', 'valuation_view', 'breadth_view', 'timeline'): self.assertIn(k, FIX['insight'], k)
+
+
+class TestThesisGuards(Base):
+    """每次漲跌都重驗原始假設：AI 查證條件每日更新、方向檢查、逐項重驗必須有支持／反方／失效條件／下次驗證、不得改寫原始假設、研究強度不得寫成買賣訊號。"""
+    def cond(self, i, kind='program', state='成立', core=True, tag='mid', prev=None):
+        return {'id': i, 'text': i, 'kind': kind, 'tag': tag, 'core': core, 'state': state, 'prev_state': prev or state, 'value': '範例 1'}
+    def status(self, direction='flat', required=False, triggers=None, t1='成立', t3_ai='成立'):
+        return {'as_of': '2026-12-24', 'reverify': {'required': required, 'direction': direction, 'level': 2 if required else 0, 'ret_pct': -2.5 if direction == 'down' else 2.5 if direction == 'up' else 0.2,
+                                                   'triggers': triggers or []},
+                'theses': [{'id': 'T1', 'title': 't1', 'status': t1, 'previous_status': t1, 'changed_since_previous': False, 'conditions': [self.cond('T1-1', state=t1 if t1 != '成立' else '成立')]},
+                           {'id': 'T3', 'title': 't3', 'status': '成立', 'previous_status': '成立', 'changed_since_previous': False, 'conditions': [self.cond('T3-1', 'ai', t3_ai), self.cond('T3-2', 'ai', t3_ai)]}],
+                'ai_conditions_needed': [{'thesis_id': 'T3', 'condition_id': 'T3-1'}, {'thesis_id': 'T3', 'condition_id': 'T3-2'}]}
+    def view(self, **k):
+        v = {'direction_check': {'direction': 'flat', 'summary': '指數 +0.2%，重新檢查 6 條假設', 'flat_internal_change': {'status': '無明顯變化', 'evidence': '站上月線 48%→47%'}},
+             'ai_conditions': [{'thesis_id': 'T3', 'condition_id': c, 'status': '成立', 'evidence': '雲端業者資本支出 100 億（2026-12-20 法說）', 'next_check': '2026-12-31'} for c in ('T3-1', 'T3-2')],
+             'reviews': [], 'event_flags': [], 'stock_breadth_note': '', 'research_only_note': '重驗只代表提高研究強度，不是買賣訊號', 'escalates_trade_decision': False}
+        v.update(k); return v
+    def setUp(self):
+        super().setUp(); self.st = self.status(); ah.THESIS_STATUS.write_text(json.dumps(self.st)); self.ins = {'thesis_view': self.view()}
+    def put(self, st): ah.THESIS_STATUS.write_text(json.dumps(st))
+    def chk(self): return ah.thesis_checks('2026-12-24', self.ins)
+    def rv(self, tid, status, hc='無', **k):
+        r = {'thesis_id': tid, 'status': status, 'horizon_assessment': hc, 'supporting': ['支持 1'], 'counter': ['反方 1'], 'invalidation': ['跌破 36,000'], 'next_check': '2026-12-31'}; r.update(k); return r
+    def test_quiet_day_passes_without_reviews(self): self.assertEqual(self.chk(), [])
+    def test_missing_view_is_reported(self): self.ins = {}; self.assertTrue(any('缺 thesis_view' in x for x in self.chk()))
+    def test_ai_conditions_must_be_updated_every_day(self):
+        self.ins['thesis_view']['ai_conditions'].pop(); self.assertTrue(any('每天都要更新' in x for x in self.chk()))
+    def test_insufficient_evidence_cannot_be_marked_established(self):
+        self.ins['thesis_view']['ai_conditions'][0]['evidence'] = '資料不足，未查到'; self.assertTrue(any('不得標「成立」' in x for x in self.chk()))
+        self.ins['thesis_view']['ai_conditions'][0]['status'] = '待確認'; self.assertFalse(any('不得標「成立」' in x for x in self.chk()))
+    def test_ai_next_check_must_be_future(self):
+        self.ins['thesis_view']['ai_conditions'][0]['next_check'] = '2026-12-24'; self.assertTrue(any('next_check' in x for x in self.chk()))
+    def test_direction_must_match_program(self):
+        self.put(self.status(direction='down', required=True, triggers=[{'id': 'move_dn2', 'validation_status': '未驗證'}])); self.assertTrue(any('direction_check.direction' in x for x in self.chk()))
+    def test_up_day_requires_original_cause_check_and_forced_reviews(self):
+        self.put(self.status(direction='up', required=True, triggers=[{'id': 'move_up2', 'validation_status': '未驗證'}])); self.ins['thesis_view']['direction_check'] = {'direction': 'up', 'summary': '大漲 +2.5%，回頭檢查原利空'}
+        r = self.chk(); self.assertTrue(any('original_causes_resolved' in x for x in r)); self.assertTrue(any('必須重驗' in x for x in r))
+    def test_up_day_cannot_declare_resolved_while_thesis_damaged(self):
+        self.put(self.status(direction='up', required=True, t1='已破壞', triggers=[{'id': 'move_up2', 'validation_status': '未驗證'}]))
+        self.ins['thesis_view']['direction_check'] = {'direction': 'up', 'summary': '大漲 +2.5%', 'original_causes_resolved': {'status': '風險解除', 'evidence': '法案撤回 1 項'}}
+        self.assertTrue(any('不得宣稱原始利空已解除' in x for x in self.chk()))
+    def test_down_day_cannot_claim_no_damage_when_program_shows_damage(self):
+        self.put(self.status(direction='down', required=True, t1='受損', triggers=[{'id': 'move_dn2', 'validation_status': '未驗證'}]))
+        self.ins['thesis_view']['direction_check'] = {'direction': 'down', 'summary': '大跌 -2.5%', 'thesis_conditions_damaged': {'damaged': False, 'which': [], 'evidence': '條件都在'}}
+        self.assertTrue(any('不得寫成沒有被破壞' in x for x in self.chk()))
+    def test_forced_review_requires_all_fields_and_program_status(self):
+        self.put(self.status(direction='down', required=True, triggers=[{'id': 'move_dn2', 'validation_status': '未驗證'}]))
+        self.ins['thesis_view']['direction_check'] = {'direction': 'down', 'summary': '大跌 -2.5%', 'thesis_conditions_damaged': {'damaged': False, 'which': [], 'evidence': '條件都在'}}
+        self.ins['thesis_view']['stock_breadth_note'] = ''; r = self.chk(); self.assertTrue(any('T1' in x and '必須重驗' in x for x in r))
+        self.ins['thesis_view']['reviews'] = [self.rv('T1', '受損'), self.rv('T3', '成立')]; r = self.chk(); self.assertTrue(any('status 必須等於程式彙整結果' in x for x in r))
+        bad = self.rv('T1', '成立'); bad['counter'] = []; self.ins['thesis_view']['reviews'] = [bad, self.rv('T3', '成立')]; self.assertTrue(any('counter 必須列出' in x for x in self.chk()))
+    def test_event_flags_force_review_even_on_quiet_day(self):
+        self.ins['thesis_view']['event_flags'] = ['美國晶片出口管制法案通過']; self.assertTrue(any('必須重驗' in x for x in self.chk()))
+    def test_full_valid_forced_review_passes(self):
+        self.put(self.status(direction='down', required=True, triggers=[{'id': 'move_dn2', 'validation_status': '未驗證'}]))
+        self.ins['thesis_view'].update(direction_check={'direction': 'down', 'summary': '大跌 -2.5%，逐條檢查', 'thesis_conditions_damaged': {'damaged': False, 'which': [], 'evidence': '6 條假設中 T1 成立'}},
+                                       reviews=[self.rv('T1', '成立'), self.rv('T3', '成立')])
+        r = [x for x in self.chk() if 'stock_breadth_note' not in x]; self.assertEqual(r, [])
+    def test_original_thesis_cannot_be_rewritten(self):
+        self.ins['thesis_view']['direction_check']['summary'] = '指數 +0.2%，因此重新定義原始假設以符合現況'; self.assertTrue(any('原始假設不得修改' in x for x in self.chk()))
+        self.ins['thesis_view']['direction_check']['summary'] = '指數 +0.2%'; self.ins['thesis_view']['reviews'] = [self.rv('T1', '成立', original_text='改過的')]; self.assertTrue(any('不得改寫原始假設文字' in x for x in self.chk()))
+    def test_research_intensity_is_not_a_trade_signal(self):
+        self.ins['thesis_view']['direction_check']['summary'] = '指數 +0.2%，建議立即買進'; self.assertTrue(any('買賣建議' in x for x in self.chk()))
+        self.ins['thesis_view']['escalates_trade_decision'] = True; self.assertTrue(any('escalates_trade_decision' in x for x in self.chk()))
+        self.ins['thesis_view']['research_only_note'] = '看起來可以'; self.assertTrue(any('研究強度' in x for x in self.chk()))
+    def test_market_weakness_requires_stock_level_nuance_note(self):
+        self.put(self.status(t1='受損')); self.assertTrue(any('stock_breadth_note' in x for x in self.chk()))
+        self.ins['thesis_view']['stock_breadth_note'] = '類股 20 日：生技 +21 個百分點，塑膠 −15；8／12 類股優於大盤，不可直接判定全部個股轉空'; self.assertFalse(any('stock_breadth_note' in x for x in self.chk()))
+    def test_flat_day_requires_internal_change_answer_and_matches_program(self):
+        self.put(self.status(triggers=[{'id': 'quiet_weakening', 'validation_status': '低於基準'}], required=True)); self.ins['thesis_view']['direction_check']['flat_internal_change'] = {'status': '無明顯變化', 'evidence': '持平 1 項'}
+        self.assertTrue(any('悄悄轉弱' in x for x in self.chk()))
+    def test_stale_status_file_blocks_publish(self):
+        st = self.status(); st['as_of'] = '2026-12-23'; self.put(st); self.assertTrue(any('不是 2026-12-24 的資料' in x for x in self.chk()))
+
+
+class TestThesisExample(Base):
+    """範例檔照著寫必須能通過投資假設重驗檢查，並且不含任何個人持股資訊。"""
+    def test_example_passes_thesis_checks(self):
+        sample = ROOT / 'tests' / 'market_fixtures' / 'thesis_status_sample.json'
+        if not sample.exists(): self.skipTest('沒有 thesis_status_sample.json')
+        ah.THESIS_STATUS = sample; self.assertEqual(ah.thesis_checks('2026-12-24', FIX['insight']), [])
+    def test_public_files_contain_no_personal_holdings(self):
+        banned = ('成本價', '持有張數', '張數', '自選股', '停損價', '我的持股', '持股成本')
+        for rel in ('docs/thesis-definitions.json', 'docs/thesis-status.json'):
+            p = ROOT / rel
+            if p.exists():
+                txt = p.read_text()
+                for w in banned: self.assertNotIn(w, txt, f'{rel} 含個人持股用語：{w}')
+
+
+class TestHolidayHandling(Base):
+    """休市日處理：驗證日落在休市日時改以下一個交易日判定，不可永遠「資料缺」；預測的驗證日不得是休市日。"""
+    def pred(self, v): return {'verify_on': v, 'metric': 'taiex_close', 'op': 'gt', 'value': 37000}
+    F = facts({'2026-12-24': (38040.0, 37460.0, 38215.0, 253.0, -99484, 4204.0, 1.7, 5883.0), '2026-12-28': (38500.0, 38000.0, 38600.0, 10.0, -99000, 4200.0, -4.0, 7000.0)})
+    def test_weekend_or_supplemented_holiday_maps_to_next_trading_day(self):
+        ah.SUPPLEMENT.write_text(json.dumps({'2026-12-25': {'name': '行憲紀念日'}}))
+        r, actual, detail = ah.evaluate(self.pred('2026-12-25'), '2026-12-24', self.F)
+        self.assertEqual((r, actual), ('成立', 38500.0)); self.assertIn('休市，改以下一個交易日 2026-12-28 判定', detail)
+    def test_waits_until_next_trading_day_exists(self):
+        ah.SUPPLEMENT.write_text(json.dumps({'2026-12-25': {}})); F = {k: v for k, v in self.F.items() if k <= '2026-12-24'}
+        self.assertEqual(ah.evaluate(self.pred('2026-12-25'), '2026-12-24', F)[0], '待驗證')
+    def test_missing_data_on_a_trading_day_is_still_reported_as_missing(self):
+        F = dict(self.F); r = ah.evaluate(self.pred('2026-12-26'), '2026-12-24', F); self.assertIn(r[0], ('成立', '不成立'))     # 週六：改下一交易日
+        F2 = {'2026-12-24': self.F['2026-12-24'], '2026-12-29': self.F['2026-12-28']}; self.assertEqual(ah.evaluate(self.pred('2026-12-28'), '2026-12-24', F2)[0], '資料缺')   # 12/28 是交易日卻沒資料→資料缺，不靜默平移
+    def test_known_closed_combines_official_and_supplement(self):
+        ah.HOLIDAYS.write_text(json.dumps({'2027': [['2027-01-01', '中華民國開國紀念日', '依規定放假1日。'], ['2027-01-04', '國曆新年開始交易日', '開始交易。']]})); ah.SUPPLEMENT.write_text(json.dumps({'2026-12-25': {}}))
+        c = ah.known_closed(); self.assertIn('2027-01-01', c); self.assertIn('2026-12-25', c); self.assertNotIn('2027-01-04', c)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

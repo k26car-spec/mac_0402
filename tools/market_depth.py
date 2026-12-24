@@ -299,20 +299,41 @@ def rebound(S, F, dec, regime, open_risks):
 
 
 # ───────── 第22項：未來事件與風險時間軸 ─────────
-def load_holidays(years):
-    p = HIST / 'holidays.json'; cache = rj(p, {}); ch = False
-    for y in years:
-        if str(y) in cache: continue
-        try:
-            j = MF.jget(f'https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&queryYear={y}')
-            if j.get('stat') == 'ok': cache[str(y)] = j['data']; ch = True
-        except Exception: pass
-    if ch: MF.wjson(p, cache)
+SUPPLEMENT = HIST / 'holidays_supplement.json'
+
+
+def regroup(cache):
+    """把快取依「資料列本身的年份」重新分組（證交所 API 會忽略 queryYear，舊版曾把 2027 年表標成 2026）。"""
+    seen = {}
+    for rows in cache.values():
+        for r in rows: seen[r[0]] = r
+    out = {}
+    for d in sorted(seen): out.setdefault(d[:4], []).append(seen[d])
+    return out
+
+
+def load_holidays(years=None):
+    """證交所休市表 API 一律回傳「目前公布的那一年」（忽略 queryYear），所以只呼叫一次，依資料年份分組保存；
+    API 沒有的休市日（例如已過期年份）靠 holidays_supplement.json（附公告出處）補充。"""
+    p = HIST / 'holidays.json'; raw = rj(p, {}); cache = regroup(raw); ch = cache != raw        # 舊檔若是錯誤分組，順便改寫
+    try:
+        j = MF.jget('https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json')
+        if j.get('stat') == 'ok' and j.get('data'):
+            new = regroup({'x': j['data']})
+            for y, rows in new.items():
+                if cache.get(y) != rows: cache[y] = rows; ch = True
+    except Exception: pass
+    if ch or not p.exists(): MF.wjson(p, cache)
     return cache
 
 
+def supplement_dates():
+    """人工補充、附公告出處的休市日（官方 API 沒涵蓋的年份）。"""
+    return set((rj(SUPPLEMENT, {}) or {}).keys())
+
+
 def closed_dates(hol):
-    out = set()
+    out = set(supplement_dates())
     for rows in hol.values():
         for d, name, desc in rows:
             txt = name + desc

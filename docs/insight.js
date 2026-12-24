@@ -319,6 +319,39 @@
     return k;
   }
 
+  // ───────── 投資假設重驗（每次漲跌回頭驗證原始假設）─────────
+  const THCOL = { '成立': '#0ea5e9', '受損': '#ca8a04', '已破壞': '#b91c1c', '待確認': '#64748b' }, THICON = { '成立': '✔', '受損': '▲', '已破壞': '✖', '待確認': '？' };
+  const stChip = s => label(`${THICON[s] || ''} ${s}`, THCOL[s] || '#64748b');
+  function thesisCard(ins, TS, TR) {
+    if (!TS || !TS.theses) return null; const rv = TS.reverify || {}, tv = ins.thesis_view || {};
+    const k = card('十一、投資假設重驗', `每日自動重算｜資料日 ${TS.as_of}｜原始假設${TS.defs_verified ? '完整未被修改' : '⚠️ 與原始雜湊不符'}`);
+    const dir = { up: '大漲日：先回頭確認當初造成下跌的原因是否真的消失', down: '大跌日：先確認支撐投資價值的條件有沒有被破壞', flat: '盤整日：確認市場內部是否正在悄悄轉弱或轉強' }[rv.direction];
+    k.body.append(el('div', `${rv.required ? `今日必須重驗（大盤 ${sfmt(rv.ret_pct, 2)}%${rv.level ? `，${rv.level} 級` : ''}）` : '今日沒有觸發強制重驗，仍由程式每日重算全部假設'}｜${dir}`, `font-size:13px;font-weight:900;color:${rv.required ? '#b91c1c' : '#475569'}`));
+    if ((rv.triggers || []).length) k.body.append(table(['觸發', '內容', '門檻驗證狀態'], rv.triggers.map(t => [{ t: t.name, css: 'text-align:left;font-weight:700' }, { t: t.text, css: 'text-align:left;font-size:12px' }, { t: t.validation_status + (t.lift_5d != null ? `（倍率 ${t.lift_5d}）` : ''), css: `color:${t.validation_status === '已驗證' ? '#0ea5e9' : '#b45309'};font-weight:800` }])));
+    k.body.append(el('div', rv.research_only_note || '', 'font-size:11px;color:#b45309;margin:4px 0'));
+    const dc = tv.direction_check; if (dc) { k.body.append(h4('AI 的方向檢查', '#6366f1'), el('div', dc.summary)); const o = dc.original_causes_resolved || dc.thesis_conditions_damaged || dc.flat_internal_change; if (o) k.body.append(row(rv.direction === 'up' ? '原利空' : rv.direction === 'down' ? '假設條件' : '內部變化', `${o.status ?? (o.damaged ? '有條件受損：' + (o.which || []).join('、') : '沒有條件被破壞')}｜${o.evidence}`, '#0f766e')); }
+    k.body.append(h4('每條原始假設目前的狀態（程式彙整；AI 查證條件已併入）', '#475569'));
+    const final = {}; (TR && TR.days || []).filter(d => d.date === TS.as_of).forEach(d => { final[d.thesis_id] = d; });
+    TS.theses.forEach(t => {
+      const f = final[t.id], st = f ? f.status : t.status, hc = f ? f.horizon_class : t.horizon_class;
+      const b = el('div', '', `background:#f8fafc;border-left:4px solid ${THCOL[st] || '#64748b'};border-radius:8px;padding:8px 12px;margin:8px 0`);
+      const hd = el('div', '', 'display:flex;gap:8px;align-items:baseline;flex-wrap:wrap'); hd.append(el('b', `${t.id} ${t.title}`), stChip(st), el('span', hc !== '無' ? `期間判斷：${hc}` : '', 'font-size:12px;color:#475569')); b.append(hd);
+      b.append(el('div', t.why, 'font-size:11px;color:#64748b;margin:2px 0'));
+      b.append(table(['條件', '狀態', '前一日', '數據'], (f ? f.conditions.map(c => ({ ...c, prev_state: (t.conditions.find(x => x.id === c.id) || {}).prev_state, text: (t.conditions.find(x => x.id === c.id) || {}).text })) : t.conditions).map(c => [{ t: `${c.id} ${c.text || ''}`, css: 'text-align:left;font-size:12px' }, { t: `${THICON[c.state] || ''} ${c.state}`, css: `color:${THCOL[c.state] || '#64748b'};font-weight:800` }, c.prev_state || '—', { t: c.value, css: 'text-align:left;font-size:11px' }])));
+      const r = (tv.reviews || []).find(x => x.thesis_id === t.id);
+      if (r) { const g = el('div', '', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px'); [['支持證據', r.supporting, '#0ea5e9'], ['反方證據', r.counter, '#ca8a04'], ['失效條件', r.invalidation, '#b91c1c']].forEach(([n, a, col]) => { const c = el('div', '', `background:#fff;border-top:3px solid ${col};border-radius:6px;padding:6px 8px`); c.append(el('div', n, `font-weight:800;font-size:11px;color:${col}`), list(a || [], 'font-size:11px')); g.append(c); }); b.append(g, el('div', `下次驗證：${r.next_check}`, 'font-size:11px;color:#475569;margin-top:4px')); }
+      b.append(details('原始假設（建立後不得修改）', el('div', `${t.original_text}`, 'font-size:12px;color:#334155')));
+      k.body.append(b);
+    });
+    if (tv.stock_breadth_note) k.body.append(h4('大盤轉弱時的個股相對強弱（不可直接判定所有個股轉空）', '#0f766e'), el('div', tv.stock_breadth_note));
+    const sr = TS.sector_relative || {}; if (sr['20']) k.body.append(table(['期間', '落後最多的類股（相對大盤，百分點）', '領先最多的類股', '優於大盤類股數'], ['5', '20'].filter(n => sr[n]).map(n => [`近${n}日（加權 ${sfmt(sr[n].index_cum_pct, 2)}%）`, { t: sr[n].laggards.map(x => `${x[0].replace('類指數', '')} ${sfmt(x[1], 1)}`).join('、'), css: 'text-align:left;font-size:12px' }, { t: sr[n].leaders.map(x => `${x[0].replace('類指數', '')} ${sfmt(x[1], 1)}`).join('、'), css: 'text-align:left;font-size:12px' }, `${sr[n].n_outperform}／${sr[n].n_sectors}`])));
+    const bt = TS.trigger_backtest || {};
+    if ((bt.results || []).length) k.body.append(details(`展開：重驗門檻的歷史回測（${bt.period ? bt.period[0] + '～' + bt.period[1] : ''}，樣本內外切分；未驗證者只能提高研究強度）`, (() => { const w = el('div'); w.append(table(['觸發', '狀態', '出現天數', '獨立次數', '倍率 lift', '樣本內／外', '平均提前天數'], bt.results.map(x => [{ t: x.name, css: 'text-align:left;font-size:12px' }, { t: x.status, css: `font-weight:800;color:${x.status === '已驗證' ? '#0ea5e9' : x.status === '低於基準' ? '#b91c1c' : '#b45309'}` }, String(x.n_signal_days), String(x.n_episodes), String(x.lift_5d ?? '—'), `${x.lift_5d_in_sample ?? '—'}／${x.lift_5d_out_of_sample ?? '—'}`, String(x.avg_lead_days ?? '—')]), true), el('div', `${bt.method || ''} ${bt.rule || ''}`, 'font-size:11px;color:#64748b')); return w; })()));
+    const tt = (TS.trigger_tracking || {}).by_trigger || {}; if (Object.keys(tt).length) k.body.append(details('展開：上線後實際追蹤（觸發後20日內是否再跌≥5%）', table(['觸發', '已結算次數', '命中率', '備註'], Object.entries(tt).map(([id, x]) => [id, String(x.n_resolved), x.hit_rate_pct == null ? '—' : x.hit_rate_pct + '%', x.note]))));
+    k.body.append(el('div', TS.caveat || '', 'font-size:11px;color:#b45309;margin-top:6px'));
+    return k;
+  }
+
   const SBCOL = { '已驗證': '#16a34a', '未驗證': '#ca8a04', '低於基準': '#dc2626', '無訊號樣本': '#64748b' };
   function signalBacktest(SB) {
     if (!SB || !SB.signals) return null;
@@ -354,11 +387,11 @@
     const banner = [...panel.children].find(x => x.style && x.style.background && x.style.background.includes('linear-gradient')); if (!banner) return;
     busy = true;
     try {
-      const [M, F, S, SB, R, DP, REGR] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json'), get('market-regime.json'), get('market-depth.json'), get('analysis-history/risk_register.json')]);
+      const [M, F, S, SB, R, DP, REGR, TS, TR] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json'), get('market-regime.json'), get('market-depth.json'), get('analysis-history/risk_register.json'), get('thesis-status.json'), get('analysis-history/thesis_register.json')]);
       if (panel.querySelector('#insight-root') || !banner.isConnected) return;
       const root = el('div'); root.id = 'insight-root'; const ins = M && M.insight;
       if (!ins) { busy = false; return; }
-      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), riskCard(ins, REGR), depthCard(ins, DP), reboundCard(ins, DP), timelineCard(ins, DP), regimeCard(R), signalBacktest(SB), backtest(F));
+      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), riskCard(ins, REGR), depthCard(ins, DP), reboundCard(ins, DP), timelineCard(ins, DP), thesisCard(ins, TS, TR), regimeCard(R), signalBacktest(SB), backtest(F));
       if (F) root.append(el('div', `事實資料更新：${F.generated_at}（涵蓋 ${F.facts_days} 個交易日）。數字由程式從證交所、櫃買、期交所官方資料計算；國際市場為 Yahoo（非官方）；null／「—」＝尚未公布或查不到，不估算。以上僅描述數據與推論，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin:-6px 2px 16px;line-height:1.6'));
       banner.after(root);
     } catch (e) { console.error('分析區塊載入失敗', e); } finally { busy = false; }

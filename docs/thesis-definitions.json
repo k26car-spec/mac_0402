@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "created_on": "2026-12-25",
+  "scope": "大盤層級投資假設（不含任何個人持股；個股論點只存在使用者本機）",
+  "immutability": "original_text 與 conditions 建立後不得修改（thesis.py 以雜湊偵測，被改動即停止發布）。想改看法只能新增一條新假設（supersedes 指向舊的），舊假設照原樣保留並標註被取代；不得事後修改買進理由來合理化虧損。",
+  "thresholds_note": "所有門檻都是初始設定，未經回測與樣本外驗證前，只能觸發深入研究，不得直接升級買賣決策或風險警報等級。",
+  "theses": [
+    {"id": "T1", "title": "台股中期多頭結構尚未破壞", "horizon": "mid",
+     "original_text": "台股中期仍處於多頭結構：指數維持在季線（60日均線）之上、均線排列沒有轉空，回檔只是多頭中的修正。",
+     "conditions": [
+       {"id": "T1-1", "text": "程式燈號不在「趨勢轉弱」或「空頭確認」", "kind": "program", "tag": "mid", "core": true, "fn": "regime_state", "params": {"damaged": ["yellow"], "broken": ["green"]}},
+       {"id": "T1-2", "text": "收盤站在 MA60 之上", "kind": "program", "tag": "mid", "core": true, "fn": "above_ma60", "params": {}},
+       {"id": "T1-3", "text": "自近60日高回落未超過10%", "kind": "program", "tag": "short", "core": false, "fn": "drawdown60", "params": {"damaged": -10.0, "broken": -20.0}}
+     ]},
+    {"id": "T2", "title": "企業獲利成長支撐估值", "horizon": "long",
+     "original_text": "台股上市公司的獲利仍在成長，現有估值有盈餘支撐；下跌若主要來自本益比倍數收縮而不是獲利下滑，長期價值未受損。",
+     "conditions": [
+       {"id": "T2-1", "text": "近60個交易日加總近四季盈餘沒有明顯下滑", "kind": "program", "tag": "long", "core": true, "fn": "earnings_change", "params": {"n": 60, "damaged": -2.0, "broken": -8.0}},
+       {"id": "T2-2", "text": "近20個交易日加總近四季盈餘沒有明顯下滑", "kind": "program", "tag": "mid", "core": false, "fn": "earnings_change", "params": {"n": 20, "damaged": -2.0, "broken": -8.0}},
+       {"id": "T2-3", "text": "市場對未來獲利的預期（法說會、分析師預估）沒有出現系統性下修", "kind": "ai", "tag": "long", "core": true}
+     ]},
+    {"id": "T3", "title": "AI 與電子供應鏈需求週期持續", "horizon": "long",
+     "original_text": "AI 伺服器與電子供應鏈的需求週期持續：雲端業者資本支出沒有明顯下修，政策沒有造成訂單中斷，電子類股沒有持續明顯落後大盤。",
+     "conditions": [
+       {"id": "T3-1", "text": "主要雲端業者的資本支出沒有明顯下修", "kind": "ai", "tag": "long", "core": true},
+       {"id": "T3-2", "text": "出口管制、關稅等政策沒有造成供應鏈訂單中斷或遞延", "kind": "ai", "tag": "long", "core": true},
+       {"id": "T3-3", "text": "電子工業類指數近20日沒有持續大幅落後未含電子指數", "kind": "program", "tag": "mid", "core": false, "fn": "sector_rel", "params": {"n": 20, "damaged": -3.0, "broken": -8.0}}
+     ]},
+    {"id": "T4", "title": "資金面沒有出現系統性撤資", "horizon": "mid",
+     "original_text": "外資等主要法人沒有出現系統性撤資：外資現貨累計買賣超與台指期淨部位沒有落入歷史最弱區間。",
+     "conditions": [
+       {"id": "T4-1", "text": "外資現貨近20日累計買賣超不在歷史最弱區間", "kind": "program", "tag": "mid", "core": true, "fn": "flow20_pctile", "params": {"damaged_q": 0.20, "broken_q": 0.05}},
+       {"id": "T4-2", "text": "台指期外資淨部位水位不在歷史最弱區間", "kind": "program", "tag": "mid", "core": false, "fn": "oi_pctile", "params": {"damaged_q": 0.20, "broken_q": 0.05}}
+     ]},
+    {"id": "T5", "title": "市場內部結構支持指數", "horizon": "short",
+     "original_text": "市場內部結構健康：多數股票站在月線之上，上漲家數不長期少於下跌家數，創新高家數不長期少於創新低家數，指數不只靠少數權值股撐住。",
+     "conditions": [
+       {"id": "T5-1", "text": "站上月線的普通股比例不低於40%", "kind": "program", "tag": "short", "core": true, "fn": "pct_above_ma20", "params": {"damaged": 40.0, "broken": 20.0}},
+       {"id": "T5-2", "text": "近5日平均上漲家數占比不低於40%", "kind": "program", "tag": "short", "core": false, "fn": "up_share5", "params": {"damaged": 40.0, "broken": 25.0}},
+       {"id": "T5-3", "text": "創20日新高家數不少於新低家數", "kind": "program", "tag": "short", "core": false, "fn": "newhl", "params": {"broken_ratio": 3.0}}
+     ]},
+    {"id": "T6", "title": "政策與地緣風險可控", "horizon": "long",
+     "original_text": "重大政策、關稅、出口管制與地緣政治風險沒有惡化到使上述假設失效：風險追蹤清單沒有持續惡化的項目，也沒有新的重大政策衝擊。",
+     "conditions": [
+       {"id": "T6-1", "text": "風險追蹤清單中「風險惡化」的項目數為 0", "kind": "program", "tag": "mid", "core": true, "fn": "risk_worsening", "params": {"damaged": 1, "broken": 2}},
+       {"id": "T6-2", "text": "沒有新的重大政策或地緣衝擊使原假設失效", "kind": "ai", "tag": "long", "core": true}
+     ]}
+  ]
+}
