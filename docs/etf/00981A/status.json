@@ -1,15 +1,21 @@
 {
- "last_attempt_at": "2026-12-24T21:28:41+08:00",
+ "last_attempt_at": "2026-12-25T00:26:23+08:00",
  "state": "ok",
  "message": "資料已通過驗證",
  "expected_basis_date": "2026-12-24",
  "latest_basis_date": "2026-12-24",
  "warnings": [],
- "last_success_at": "2026-12-24T21:28:41+08:00",
+ "last_success_at": "2026-12-25T00:26:23+08:00",
  "publish_time": "17:00",
  "data_current": true,
  "next_due_at": "2026-12-28T17:00:00+08:00",
  "issues": [],
- "closures": [],
- "data_version": "4fe01ee27b721244"
+ "closures": [
+  {
+   "date": "2026-12-25",
+   "category": "confirmed_closure",
+   "reason": "官方行事曆休市：行憲紀念日"
+  }
+ ],
+ "data_version": "b7723dec9879da66"
 }
