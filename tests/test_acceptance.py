@@ -73,5 +73,40 @@ class TestState(unittest.TestCase):
         self.assertIn('「未觸發」不算通過', md)
 
 
+
+class TestStages(unittest.TestCase):
+    """分階段驗收：階段是否通過只看核心規則與當天已觸發的規則，不依賴任何條件式（未觸發）規則，避免互相卡住。"""
+    def r(self, i, status, phase=1, core=False): return {'id': i, 'title': i, 'group': 'g', 'phase': phase, 'core': core, 'status': status, 'detail': 'd'}
+    def stage1(self, **over):
+        s = {i: '通過' for i in AC.CORE[1]}; s.update(over)
+        res = [self.r(i, st, 1, True) for i, st in s.items()] + [self.r('B01', '未觸發'), self.r('B09', '未觸發'), self.r('A07', '未觸發')]
+        return AC.stage_verdict(res, 1)
+    def test_stage1_passes_when_core_pass_even_if_conditional_rules_untriggered(self):
+        v, why = self.stage1(); self.assertEqual(v, '通過'); self.assertIn('持續追蹤', why); self.assertIn('不算通過', why)
+    def test_stage1_fails_if_any_core_rule_fails(self): self.assertEqual(self.stage1(A02='未通過')[0], '未通過')
+    def test_stage1_fails_if_a_triggered_conditional_rule_fails(self):
+        res = [self.r(i, '通過', 1, True) for i in AC.CORE[1]] + [self.r('B01', '未通過')]; self.assertEqual(AC.stage_verdict(res, 1)[0], '未通過')
+    def test_stage1_pending_on_holiday_never_passes(self):
+        res = [self.r(i, '未觸發', 1, True) for i in AC.CORE[1]]; self.assertEqual(AC.stage_verdict(res, 1)[0], '待驗')
+    def test_core_not_all_triggered_is_pending_not_pass(self):
+        res = [self.r(i, '通過', 1, True) for i in AC.CORE[1][:-1]] + [self.r(AC.CORE[1][-1], '未觸發', 1, True)]; self.assertEqual(AC.stage_verdict(res, 1)[0], '待驗')
+    def test_stage2_is_independent_of_stage1_and_pending_until_activated(self):
+        res = [self.r(i, '通過', 1, True) for i in AC.CORE[1]] + [self.r(i, '未觸發', 2, True) for i in AC.CORE[2]]
+        self.assertEqual(AC.stage_verdict(res, 1)[0], '通過'); self.assertEqual(AC.stage_verdict(res, 2)[0], '待驗')
+    def test_gap_or_improve_blocks_pass(self):
+        for st in ('資料不足', '待改善'): self.assertEqual(self.stage1(B06=st)[0], '未通過')
+    def test_core_rules_are_always_on_rules(self):
+        by = {r['id']: r for r in AC.rules()}
+        for ph in (1, 2):
+            for i in AC.CORE[ph]: self.assertIn(i, by)
+        for i in ('B01', 'B02', 'B03', 'B04', 'B05', 'B09', 'A04', 'A06', 'A07', 'C03a', 'C03b', 'C03c', 'C04', 'C07', 'C08', 'C09', 'C10'): self.assertNotIn(i, AC.CORE[1] + AC.CORE[2])   # 條件式規則不得當核心
+    def test_state_records_stage_history_and_first_pass(self):
+        s = {}; ok = [self.r(i, '通過', 1, True) for i in AC.CORE[1]]
+        AC.merge_state(s, 'd1', [self.r(i, '未觸發', 1, True) for i in AC.CORE[1]]); self.assertIsNone(s['stages']['1']['first_passed_on'])
+        AC.merge_state(s, 'd2', ok); self.assertEqual(s['stages']['1']['first_passed_on'], 'd2'); AC.merge_state(s, 'd3', ok); self.assertEqual(s['stages']['1']['first_passed_on'], 'd2')
+    def test_report_shows_stage_table_and_pending_list(self):
+        s = {}; res = [self.r(i, '通過', 1, True) for i in AC.CORE[1]] + [self.r('B01', '未觸發')]; AC.merge_state(s, 'd1', res); md = AC.render('d1', res, s)
+        self.assertIn('階段一', md); self.assertIn('階段二', md); self.assertIn('持續追蹤（尚未觸發、不算通過）', md); self.assertIn('B01', md)
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

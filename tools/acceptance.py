@@ -24,6 +24,14 @@ HIST = AH.HIST
 STATE = HIST / 'acceptance_state.json'
 REPORT_DIR = HIST / 'acceptance'
 S_PASS, S_FAIL, S_NOT, S_GAP, S_IMP = '通過', '未通過', '未觸發', '資料不足', '待改善'
+# 分階段驗收（避免互相卡住）：
+#  階段一（V2 核心功能、資料正確性、預測存檔）＝ A、B、D 系列；階段二（投資假設、分級重驗、反證機制）＝ C 系列。
+#  「核心規則」＝只要是交易日且已發布就一定會觸發的規則；階段是否通過只看核心規則＋當天已觸發的規則，
+#  不依賴任何「條件式」規則（反彈、重大事件、連假、不成立的預測…）。條件式規則永遠進「持續追蹤」，觸發後再驗，沒觸發不算通過。
+CORE = {1: ('A01', 'A02', 'A03', 'A05', 'B06', 'B07', 'B08'), 2: ('C01', 'C02', 'C05', 'C06', 'C11')}
+
+
+def phase_of(rule_id): return 2 if rule_id.startswith('C') else 1
 
 
 def rj(p, d=None): return json.loads(p.read_text()) if p.exists() else d
@@ -175,14 +183,29 @@ def evaluate(day):
         try:
             trig = bool(r['trigger'](c))
         except Exception as e:
-            out.append({'id': r['id'], 'title': r['title'], 'group': r['group'], 'status': S_GAP, 'detail': f'觸發條件資料不足：{str(e)[:80]}'}); continue
+            out.append({'id': r['id'], 'title': r['title'], 'group': r['group'], 'phase': phase_of(r['id']), 'core': r['id'] in CORE[phase_of(r['id'])], 'status': S_GAP, 'detail': f'觸發條件資料不足：{str(e)[:80]}'}); continue
         if not trig:
             why = '休市日' if c.closed and r['id'] != 'D01' else ('當日尚未發布分析' if not c.published and not c.closed and r['id'] != 'A01' else '今天沒有符合觸發條件')
-            out.append({'id': r['id'], 'title': r['title'], 'group': r['group'], 'status': S_NOT, 'detail': why}); continue
+            out.append({'id': r['id'], 'title': r['title'], 'group': r['group'], 'phase': phase_of(r['id']), 'core': r['id'] in CORE[phase_of(r['id'])], 'status': S_NOT, 'detail': why}); continue
         try: st, d = r['check'](c)
         except Exception as e: st, d = S_GAP, f'檢查時資料不足：{str(e)[:100]}'
-        out.append({'id': r['id'], 'title': r['title'], 'group': r['group'], 'status': st, 'detail': d})
+        out.append({'id': r['id'], 'title': r['title'], 'group': r['group'], 'phase': phase_of(r['id']), 'core': r['id'] in CORE[phase_of(r['id'])], 'status': st, 'detail': d})
     return out
+
+
+
+def stage_verdict(results, phase):
+    """單日階段判定。回傳 (結論, 說明)。結論：通過／未通過／待驗（今天無法判定，例如休市日、尚未啟用）。
+    通過＝該階段所有核心規則都通過，且該階段當天已觸發的規則沒有任何未通過／資料不足／待改善。條件式規則沒觸發不影響、也不算通過。"""
+    rs = [r for r in results if r.get('phase', 1) == phase]; core = [r for r in rs if r.get('core')]
+    if not core or all(r['status'] == S_NOT for r in core):
+        return '待驗', ('今天沒有符合觸發條件的核心規則（休市日、未發布或尚未啟用）' if phase == 1 else '尚未啟用或今天沒有核心規則觸發')
+    bad = [r for r in rs if r['status'] in (S_FAIL, S_GAP, S_IMP)]
+    if bad: return '未通過', '；'.join(f'{r["id"]}{r["status"]}' for r in bad)
+    notrun = [r['id'] for r in core if r['status'] == S_NOT]
+    if notrun: return '待驗', '核心規則未全部觸發：' + '、'.join(notrun)
+    pend = [r['id'] for r in rs if not r.get('core') and r['status'] == S_NOT]
+    return '通過', f'核心規則 {len(core)} 條全部通過；條件式規則 {len(pend)} 條今天未觸發，轉為持續追蹤（不算通過）'
 
 
 def merge_state(state, day, results):
@@ -196,6 +219,12 @@ def merge_state(state, day, results):
             s['first_triggered_on'] = s['first_triggered_on'] or day; s['last_triggered_status'] = r['status']
             if r['status'] == S_PASS and day not in s['passed_days']: s['passed_days'].append(day)
             if r['status'] == S_FAIL and day not in s['failed_days']: s['failed_days'].append(day)
+    st = state.setdefault('stages', {'1': {'history': [], 'first_passed_on': None}, '2': {'history': [], 'first_passed_on': None}})
+    for ph in (1, 2):
+        v, why = stage_verdict(results, ph); s = st[str(ph)]
+        if not any(h['day'] == day for h in s['history']): s['history'].append({'day': day, 'verdict': v, 'detail': why})
+        s['latest'] = {'day': day, 'verdict': v, 'detail': why}
+        if v == '通過' and not s['first_passed_on']: s['first_passed_on'] = day
     state['updated_on'] = day; return state
 
 
@@ -208,7 +237,12 @@ def overall(s):
 def render(day, results, state):
     cnt = {}
     for r in results: cnt[r['status']] = cnt.get(r['status'], 0) + 1
-    L = [f'# 驗收報告 {day}', '', f'今日（{day}）：' + '、'.join(f'{k} {v}' for k, v in cnt.items()), '',
+    st = state.get('stages', {})
+    stage = ['| 驗收階段 | 今日判定 | 首次通過日 | 說明 |', '|---|---|---|---|']
+    for ph, name in ((1, '階段一：V2 核心功能、資料正確性、預測存檔'), (2, '階段二：投資假設、分級重驗、反證機制（啟用後）')):
+        s = st.get(str(ph), {}); lt = s.get('latest', {}); stage.append(f'| {name} | {lt.get("verdict", "—")} | {s.get("first_passed_on") or "—"} | {lt.get("detail", "")[:90]} |')
+    pend = [i for i, s in state['rules'].items() if s['first_triggered_on'] is None]
+    L = [f'# 驗收報告 {day}', '', *stage, '', f'持續追蹤（尚未觸發、不算通過）：{len(pend)} 條——' + ('、'.join(pend) if pend else '無'), '', f'今日（{day}）：' + '、'.join(f'{k} {v}' for k, v in cnt.items()), '',
          '| 規則 | 今日狀態 | 累計總體狀態 | 說明 |', '|---|---|---|---|']
     for r in results:
         s = state['rules'][r['id']]; L.append(f'| {r["id"]} {r["title"]} | {r["status"]} | {overall(s)} | {r["detail"][:110]} |')
