@@ -22,6 +22,173 @@
             .min-h-screen { padding: 8px !important; max-width: 100% !important; }
         }
     </style>
+<style>
+body:has(#market-panel:not(.hidden)) #main-data-date{display:none}
+body:has(#market-panel:not(.hidden)) header{margin-bottom:16px;gap:10px}
+#market-panel{font-variant-numeric:tabular-nums}
+#market-panel .scan{background:white;border:1px solid #dae3ed;border-radius:18px;overflow:hidden;margin:0 0 18px;box-shadow:0 6px 24px #173f7009}
+.scan .quote{background:linear-gradient(112deg,#102139,#173e60);color:white;padding:18px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.scan .quote small{font-size:13px;color:#c3dbef}
+.scan .quote strong{font-size:clamp(27px,4vw,38px);letter-spacing:-.03em;display:inline-block;line-height:1.35;margin-right:12px}
+.scan .quote b{font-size:16px;white-space:nowrap}
+.scan .regime{display:flex;gap:10px;align-items:center;font-size:14px;flex-wrap:wrap}
+.scan .regime span{padding:4px 10px;border-radius:7px;background:#ffffff17}
+.scan .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#e2e8f0;border-bottom:1px solid #e2e8f0}
+.scan .tiles>div{background:#fff;padding:14px 20px}
+.scan .tiles b{display:block;font-size:clamp(17px,2vw,23px);margin:2px 0}
+.scan small{color:#51637b;font-size:13px}
+.scan .watch{padding:14px 20px;display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:10px 20px;font-size:14px;align-items:baseline}
+.scan .watch strong{color:#1e40af}
+.scan .note{padding:12px 20px;background:#eff6ff;color:#173963;font-size:15px;font-weight:650;line-height:1.65}
+#market-panel .fold{border:1px solid #dce5ef;border-radius:12px;margin:9px 0;background:#fff;overflow-wrap:anywhere;min-width:0}
+#market-panel .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:15px;font-weight:750;color:#18314f}
+#market-panel .fold>summary::-webkit-details-marker{display:none}
+#market-panel .fold>summary:after{content:'＋';margin-left:auto;color:#2563eb;font-size:18px}
+#market-panel .fold[open]>summary:after{content:'−'}
+#market-panel .fold>summary:hover,#market-panel .fold[open]>summary{background:#f1f6fd;border-radius:12px}
+#market-panel .fold>summary small{font-size:12px;font-weight:500;color:#526784}
+#market-panel .fold>div{margin:10px;overflow-x:auto;min-width:0}
+#market-panel .fold table{font-variant-numeric:tabular-nums}
+#market-panel .fold .source-table{overflow:auto}
+#market-panel .source-table table{min-width:700px}
+#market-panel .fold[hidden]{display:none}
+@media(max-width:760px){
+ body:has(#market-panel:not(.hidden)) header>div:last-child{display:flex;flex-flow:row wrap;gap:6px}
+ body:has(#market-panel:not(.hidden)) header>div:last-child>div:first-child{flex-basis:100%}
+ body:has(#market-panel:not(.hidden)) header button[id^=btn-]{font-size:12px;padding:9px 5px}
+ .scan .quote,.scan .tiles>div,.scan .watch,.scan .note{padding:11px 13px}
+ .scan .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .scan .quote b{font-size:14px}
+ .scan .watch{grid-template-columns:1fr;gap:5px}
+ .scan .regime{font-size:13px}
+ #market-panel .fold>summary{padding:12px;font-size:14px}
+ #market-panel .fold>summary small{display:none}
+ #market-panel .fold>div{margin:5px}
+ #market-panel .paired{grid-template-columns:1fr!important}
+}
+</style>
+<script>
+function organizeMarket(panel,d) {
+ const node=(tag,value,cls)=>{
+   const e=document.createElement(tag);
+   if(value!=null)e.textContent=value;
+   if(cls)e.className=cls;
+   return e;
+ };
+ const finite=Number.isFinite;
+ const fmt=(n,digits=0)=>finite(n)?n.toLocaleString('zh-TW',{minimumFractionDigits:digits,maximumFractionDigits:digits}):'—';
+ const signed=(n,digits=0)=>(n>0?'+':'')+fmt(n,digits);
+ const tint=(n,dark=false)=>n>0?(dark?'#ff999a':'#be2330'):n<0?(dark?'#69e7b4':'#08734b'):(dark?'#d3e2ef':'#334155');
+ const date=String(d.data_date||'').slice(0,10);
+ const bars=d.ohlcv||[], last=bars.at(-1);
+ if(!last || last[0]!==date || !finite(last[4]))return;
+ const close=last[4],prev=bars.at(-2)?.[4],delta=prev>0?close-prev:null;
+ const changes=d.daily_changes||{};
+ const matched=[date,date.slice(5).replace('-','/'),date.slice(5).replace('-','/').replace(/^0/,'')].includes(changes.date);
+ const pair=k=>matched?changes[k]||{}:{};
+ const oi=pair('tx_foreign_oi'), vol=pair('turnover'), spot=pair('foreign_spot');
+ const volPct=vol.prev>0&&finite(vol.value)?100*(vol.value/vol.prev-1):null;
+ const oiDiff=finite(oi.value)&&finite(oi.prev)?oi.value-oi.prev:null;
+ const ins=d.insight?.as_of===date?d.insight:null;
+ const scan=node('section',null,'scan'), quote=node('div',null,'quote'),price=node('div');
+ price.append(node('small','加權指數　'+date.replaceAll('-','/')+' 收盤'),node('br'),node('strong',fmt(close,2)));
+ if(finite(delta)){
+   const change=node('b',signed(delta,2)+'　'+signed(100*delta/prev,2)+'%');
+   change.style.color=tint(delta,true);price.append(change);
+ }
+ const regime=node('div',null,'regime');
+ if(ins?.status?.label)regime.append(node('span','中期｜'+ins.status.label));
+ if(d.risk_level)regime.append(node('span',d.risk_level));
+ quote.append(price,regime);
+ const tiles=node('div',null,'tiles'),note=node('div',null,'note');
+ scan.append(quote,note,tiles);
+ function tile(name,value,sub,n){
+   const cell=node('div'),v=node('b',value),s=node('small',sub);
+   v.style.color=tint(n);cell.append(node('small',name),v,s);tiles.append(cell);return {cell,v,s};
+ }
+ const breadth=tile('上市股票 · 漲／跌','—','等候同日資料');
+ const amount=finite(vol.value)?vol.value:last[5];
+ tile('成交金額',finite(amount)?fmt(amount)+' 億':'—',finite(volPct)?'較前日 '+signed(volPct,1)+'%':'前日資料不足');
+ const flow=finite(spot.value)?spot.value:d.institutional_net?.foreign;
+ tile('外資現貨 · 上市',finite(flow)?signed(flow,1)+' 億':'—',finite(spot.prev)?'前日 '+signed(spot.prev,1)+' 億':'買超為正，賣超為負',flow);
+ const short=oi.value<0;
+ tile('外資台指期',finite(oi.value)?(short?'淨空 ':oi.value>0?'淨多 ':'')+fmt(Math.abs(oi.value))+' 口':'—',
+    finite(oiDiff)?(short&&oi.prev<0?'淨空單 '+signed(-oiDiff):'淨部位 '+signed(oiDiff))+' 口':'缺少比較資料',oi.value);
+ const describe=(x)=>{
+   const lines=[];
+   if(finite(delta)&&delta&&finite(volPct))lines.push((delta>0?'指數上漲':'指數下跌')+'，成交金額'+(volPct<0?'縮減':volPct>0?'增加':'持平'));
+   if(x && finite(x.tsmc_share_pct)&&!x.near_flat&&x.tsmc_share_pct>=50&&delta)
+     lines.push('台積電約占'+(delta>0?'漲':'跌')+'點 '+fmt(x.tsmc_share_pct,1)+'%');
+   if(finite(flow)&&short&&oi.prev<0&&finite(oiDiff)&&flow*oiDiff<0)
+     lines.push(flow>0?'外資買超現貨，期貨淨空單卻增加':'外資賣超現貨，期貨淨空單卻減少');
+   note.textContent=lines.length?lines.join('。')+'。':'';
+   note.hidden=!lines.length;
+ };
+ describe();
+ const watches=(ins?.tomorrow_watch||[]).filter(x=>x?.indicator&&x.threshold).slice(0,3);
+ if(watches.length){
+   const w=node('div',null,'watch');w.append(node('strong','下個交易日'));
+   for(const item of watches)w.append(node('span',item.indicator.replace('台指期外資淨未平倉','台指期').replace('外資現貨買賣超','外資現貨').replace('加權指數收盤價','加權')+' · '+item.threshold));
+   scan.append(w);
+ }
+ const groups={};
+ function fold(key,title,caption){
+   const f=node('details',null,'fold'),s=node('summary',title);
+   s.append(node('small',caption));f.append(s);groups[key]=f;return f;
+ }
+ fold('trend','趨勢與支撐','加權走勢、成交量與法人買賣超');
+ fold('why','盤勢解讀','漲跌原因、市場廣度與反彈品質');
+ fold('risk','風險與情境','多空條件、重大事件與投資假設');
+ fold('daily','盤後訊號','外資集中度、價量與關鍵點位');
+ fold('world','國際市場','美股、日股與韓股');
+ fold('audit','預測與覆盤','昨日結果、預警成效與歷史回測');
+ fold('source','原始報告與資料來源','完整追蹤表、查核說明');
+ const banner=panel.querySelector('[data-market-banner]');
+ if(!banner)return;
+ for(const e of [...panel.children]){
+   if(e.dataset.marketSection)groups[e.dataset.marketSection].append(e);
+ }
+ // 保留原始報告的載入節點，讓既有 insight.js 可依序插入研究內容。
+ const full=node('div');full.style.cssText=banner.style.cssText;
+ full.append(...banner.childNodes);groups.source.prepend(full);
+ banner.style.cssText='display:none;background:linear-gradient(#fff,#fff)';
+ banner.setAttribute('aria-hidden','true');
+ panel.prepend(scan);
+ panel.append(...Object.values(groups));
+ const route=()=>{
+   const root=panel.querySelector('#insight-root');
+   if(root && !root.dataset.organized){
+     root.dataset.organized='true';
+     for(const item of [...root.children]){
+       const title=item.firstElementChild?.textContent||'';
+       const key=/^六、|回測/.test(title)?'audit':
+        /^(二、|三、|八、|九、)/.test(title)?'why':
+        /^(四、|五、|七、|十、|十一、)|燈號判斷/.test(title)?'risk':'source';
+       groups[key].append(item);
+     }
+     root.hidden=true;
+   }
+   for(const e of [...panel.children]){
+     if(e===scan||e===banner||e===root||e.tagName==='DETAILS')continue;
+     if(/^(大盤判讀|盤後訊號|白話重點)/.test(e.textContent.trim()))groups.daily.append(e);
+   }
+   for(const g of Object.values(groups))g.hidden=g.childElementCount<2;
+ };
+ route();
+ panel._marketObserver?.disconnect();
+ panel._marketObserver=new MutationObserver(route);
+ panel._marketObserver.observe(panel,{childList:true});
+ fetch('market-depth.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(data=>{
+   const x=data?.index_decomposition;
+   if(!x||data.as_of!==date||x.date!==date||![x.up,x.down].every(Number.isInteger))throw Error('資料日期或家數不完整');
+   const up=node('span',fmt(x.up)),down=node('span',fmt(x.down));
+   up.style.color=tint(1);down.style.color=tint(-1);
+   breadth.v.replaceChildren(up,' ／ ',down);
+   breadth.s.textContent=finite(x.otc_pct)?'櫃買 '+signed(x.otc_pct,2)+'%':'家數不含平盤';
+   describe(x);
+ }).catch(()=>{breadth.s.textContent='同日資料不足'});
+}
+</script>
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -43,7 +210,7 @@
                 <button onclick="switchSummary('00981A')" id="btn-summary-00981A" class="whitespace-nowrap flex-1 md:flex-none px-4 md:px-6 py-2 rounded-lg font-medium transition-all text-slate-500 hover:bg-slate-100 text-sm md:text-base">📊 00981A 總整理</button>
                 <button onclick="switchSummary('00403A')" id="btn-summary-00403A" class="whitespace-nowrap flex-1 md:flex-none px-4 md:px-6 py-2 rounded-lg font-medium transition-all text-slate-500 hover:bg-slate-100 text-sm md:text-base">📊 00403A 總整理</button>
             </div>
-            <button onclick="loadDataFromServer()" class="p-2.5 rounded-xl bg-slate-800 text-white hover:bg-slate-700 transition shadow-md flex items-center gap-2 group">
+            <button onclick="currentView==='market' ? loadMarketAnalysis() : loadDataFromServer()" class="p-2.5 rounded-xl bg-slate-800 text-white hover:bg-slate-700 transition shadow-md flex items-center gap-2 group">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:rotate-180 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
@@ -750,7 +917,7 @@
         const watchRows = (d.watch || []).map(w => `<li style="font-size:13px;margin-bottom:6px;">${w}</li>`).join('');
 
         const sectionCard = (num, title, inner) => `
-            <div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.08);margin-bottom:16px;">
+            <div data-market-section="${({'一':'world','二':'trend','三':'trend','四':'trend','五':'source','八':'risk','九':'source'})[num]}" style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.08);margin-bottom:16px;">
                 <div style="background:#1e293b;padding:12px 16px;"><span style="font-size:14px;font-weight:900;color:#fff;">${num}、${title}</span></div>
                 <div style="padding:16px;">${inner}</div>
             </div>`;
@@ -867,7 +1034,7 @@
             </div>`;
 
         panel.innerHTML = `
-        <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:16px;padding:20px 28px;margin-bottom:20px;">
+        <div data-market-banner style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:16px;padding:20px 28px;margin-bottom:20px;">
             <div>
                 <div style="font-size:11px;color:#94a3b8;font-weight:700;margin-bottom:4px;">市場風險等級</div>
                 <div style="font-size:clamp(20px,4vw,28px);font-weight:900;color:${rc};">${d.risk_level || '待核實'}</div>
@@ -892,7 +1059,7 @@
 
         ${sectionCard('四', '成交量分析', volumeBars(d.volume_history))}
 
-        ${sectionCard('五', '追蹤表（含技術 / 國際指標細節）', `
+        ${sectionCard('五', '追蹤表（含技術 / 國際指標細節）', `<div class="source-table">
             <table style="width:100%;border-collapse:collapse;">
                 <thead><tr style="background:#f8fafc;">
                     <th style="padding:8px 14px;font-size:11px;color:#6b7280;text-align:left;">項目</th>
@@ -901,9 +1068,9 @@
                     <th style="padding:8px 14px;font-size:11px;color:#6b7280;text-align:left;">原因</th>
                 </tr></thead>
                 <tbody>${trackRows || '<tr><td colspan="4" style="padding:16px;text-align:center;color:#94a3b8;">尚無資料</td></tr>'}</tbody>
-            </table>`)}
+            </table></div>`)}
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div data-market-section="risk" class="paired" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
             <div style="background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.08);">
                 <div style="font-size:14px;font-weight:900;margin-bottom:10px;">六、三個轉強訊號</div>
                 <div style="display:flex;flex-direction:column;gap:8px;">${signalRows || '<div style="color:#94a3b8;font-size:13px;">尚無資料</div>'}</div>
@@ -931,6 +1098,7 @@
             </table>
             <div style="background:#1e293b;border-radius:10px;padding:12px;color:#94a3b8;font-size:12px;line-height:1.7;">${d.verification_note || ''}</div>`)}
         `;
+        try { organizeMarket(panel,d); } catch(error) { console.error("大盤摘要載入失敗",error); }
     }
 
     // ── 總整理分頁邏輯 ──────────────────────────────────────────────
