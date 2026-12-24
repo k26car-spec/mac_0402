@@ -1820,164 +1820,10 @@ tr:nth-child(even) td{background:#fafafa}
 <script src="insight.js?v=5"></script>
 <script src="etf-cost.js?v=3"></script>
 <script src="card.js"></script>
+<script src="three-cloud.js?v=9eb17b63"></script>
 <script>
 (() => {
 'use strict';
-function shortlist(history,depth) {
- const {dates,closes}=history, asof=dates.at(-1);
- if(!asof||asof!==depth.date||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(asof)||dates.some((v,i)=>i&&v<=dates[i-1]))throw Error('資料尚未同步');
- const stocks=depth.top.filter(([id,name,,p])=>/^\d{4}$/.test(id)&&name&&closes[id]?.length===dates.length&&p===closes[id].at(-1));
- const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
- const frame=(prices,i)=>{
-   const a=prices.slice(i-19,i+1);
-   if(a.length!==20||a.some(x=>!(Number.isFinite(x)&&x>0)))return;
-   const c=a[19],ret=n=>100*(c/a[19-n]-1),ma=n=>avg(a.slice(-n));
-   const daily=a.slice(1).map((x,k)=>100*(x/a[k]-1));
-   if(daily.some(v=>Math.abs(v)>10.15))return;
-   const vol=Math.sqrt(avg(daily.map(x=>(x-avg(daily))**2)));
-   const m5=ma(5),m20=ma(20),hi=Math.max(...a),lo=Math.min(...a.slice(-5)),r5=ret(5),r1=ret(1);
-   return {c,r1,r5,m5,m20,hi,lo,vol,features:[r1/3,ret(3)/5,r5/6,(c/m20-1)*12,(c/m5-1)*22,vol/2]};
- };
- const pool=[],live=[];
- for(const [id,name] of stocks){
-   const p=closes[id];
-   for(let i=Math.max(19,dates.length-70);i<=dates.length-4;i++){
-     const f=frame(p,i);
-     const path=p.slice(i,i+4);
-     if(!f||path.some((v,k)=>!(Number.isFinite(v)&&v>0)||(k&&Math.abs(v/path[k-1]-1)>.1015)))continue;
-     pool.push({i,v:f.features,y:net(path[1],path[3])});
-   }
-   const f=frame(p,dates.length-1);
-   if(!f||f.r5<=0||f.r1>=7||f.c<f.m5||f.r5>=15||f.vol<.2)continue;
-   live.push({id,name,...f});
- }
- const rank=[];
- for(const f of live){
-   const ordered=pool.map(p=>({...p,d:p.v.reduce((s,v,j)=>s+(v-f.features[j])**2,0)})).sort((a,b)=>a.d-b.d);
-   const counts={},near=[];
-   for(const r of ordered){
-     if((counts[r.i]||0)>=3)continue;
-     counts[r.i]=(counts[r.i]||0)+1;near.push(r.y);
-     if(near.length===60)break;
-   }
-   if(near.length<60)continue;
-   near.sort((a,b)=>a-b);
-   const median=(near[29]+near[30])/2,wins=near.filter(y=>y>0).length;
-   const score=median+.3*Math.min(0,near[12])+.12*Math.min(f.r5,6)+(f.c>f.m20 ? .5 : 0)-.1*f.vol;
-   rank.push({...f,wins,median,score,q20:near[12]});
- }
- return {asof,n:stocks.length,candidates:rank.sort((a,b)=>Number(pass(b))-Number(pass(a))||b.score-a.score||a.id.localeCompare(b.id))};
-}
-function net(entry,exit){return 100*(exit*(1-.001425-.003)/(entry*(1+.001425))-1)}
-// 首次盤後研究固定保留，不以後來的行情改寫。
-const first={date:'2026-12-24',ids:['2382','2887','2317','2357','2883','6446','2882','6505','2891','1301'],review:{
-'2382':'連續五個交易日收高，最新收盤創近 20 日新高。留意突破後能否守住前一日收盤，追價前先看買盤是否延續。',
-'2887':'收盤剛回到月線上方，距月線很近。若下一交易日再失守，短線反彈的證據就會減弱。',
-'2317':'回到 5 日線上方，離近 20 日最高收盤仍有距離。觀察再攻前高時能否收穩。',
-'2357':'反彈後仍靠近 5 日線，短期支撐空間有限。先看能否連續守住短均線。',
-'2883':'近五日反彈，收盤仍低於月線。月線附近能否站穩，是判斷續強的關鍵。',
-'6446':'五日漲幅在名單中突出，但最新收盤回落，且與 5 日線距離較大。留意短線漲多後的回檔。',
-'2882':'站上 5 日線的幅度很小，仍要面對月線壓力。若跌回短均線下方，反彈容易受阻。',
-'6505':'反彈仍未收復月線，近 20 日波動偏大。先看短均線是否撐得住。',
-'2891':'連日回升後，股價與月線仍有落差。若無法縮小落差，暫按跌深反彈觀察。',
-'1301':'僅略高於 5 日線且仍低於月線。兩條均線接近，等待收盤走出區間。'
-}};
-const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString('zh-TW',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
-const pct=v=>(v>0?'+':'')+fmt(v)+'%';
-const tone=v=>v>0?'pos':v<0?'neg':'';
-const pass=f=>f.wins>30&&f.median>0&&f.c>f.m20;
-const el=(p,tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t!=null)e.textContent=t;p.append(e);return e};
-const div=(p,c,t)=>el(p,'div',c,t);
-const link=(p,title,url)=>{const a=el(p,'a','',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer'};
-const get=async path=>{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(path);return r.json()};
-function archive(box,h,result,items){
- const key='tw-three-v1:',saved={[first.date]:first.ids};
- try{
-   if(items.length&&result.asof!==first.date&&!localStorage.getItem(key+result.asof))localStorage.setItem(key+result.asof,JSON.stringify(items.map(x=>x.id)));
-   for(const date of h.dates){
-     const ids=JSON.parse(localStorage.getItem(key+date)||'null');
-     if(date!==first.date&&Array.isArray(ids)&&ids.length<=10&&ids.every(x=>/^\d{4}$/.test(x)))saved[date]=ids;
-   }
- }catch(e){div(box,'sub','瀏覽器未開放本機保存，僅追蹤首批。')}
- const dates=Object.keys(saved).sort().reverse();
- const fold=el(box,'details','more');
- el(fold,'summary','','三日驗證紀錄 · '+dates.length+' 批');
- div(fold,'sub','訊號日之後的第 1 日收盤進場，第 3 日收盤出場。使用未還原收盤價，僅模擬，不反映實際成交。首批固定保存，其餘只記錄此瀏覽器開啟時的名單，限現有歷史資料。');
- for(const date of dates){
-   const i=h.dates.indexOf(date),ids=saved[date];
-   const group=el(fold,'details','batch');
-   const title=el(group,'summary','','');
-   let n=0,w=0;
-   const entries=[];
-   for(const id of ids){
-     const p=h.closes[id]||[],path=i>=0?p.slice(i,i+4):[];
-     const ok=path.length===4&&path.every((x,k)=>Number.isFinite(x)&&x>0&&(!k||Math.abs(x/path[k-1]-1)<=.1015));
-     const r=ok?net(path[1],path[3]):null;
-     if(ok){n++;if(r>0)w++}
-     entries.push(id+'　'+(ok?fmt(path[1])+' → '+fmt(path[3])+'　'+pct(r):i<0?'超出資料區間':i+3<h.dates.length?'資料不足':'待驗證'));
-   }
-   title.textContent=date+'　'+(n?w+'／'+n+' 檔淨正報酬'+(n<ids.length?' · 缺 '+(ids.length-n)+' 檔':''):i<0?'超出資料區間':i+3<h.dates.length?'資料不足':'待第 3 個交易日收盤');
-   if(i>=0)div(group,'sub','進場 '+(h.dates[i+1]||'待定')+'　出場 '+(h.dates[i+3]||'待定'));
-   entries.forEach(t=>div(group,'',t));
- }
-}
-function display(box,h,result,market){
- const items=result.candidates.slice(0,10),count=items.filter(pass).length;
- const hero=div(box,'hero');
- div(hero,'date','AI 短線研究　／　'+result.asof+' 盤後　／　上市大型股 '+result.n+' 檔');
- el(hero,'h2','', '3 日選股　'+count+' 檔通過');
- div(hero,'',count?'符合初篩仍須查核消息與成交量。排名不代表獲利機率。':'目前沒有符合全部條件的股票。下方只列相對強勢觀察名單。');
- const status=market?.insight?.as_of===result.asof?market.insight.status?.label:null;
- div(hero,'date',(status?'大盤中期 '+status+'　·　':'')+'第 1 日收盤模擬進場 → 第 3 日收盤出場，已估費稅');
- const head=div(box,'topline');
- el(head,'b','','短線觀察 '+items.length+' 檔');
- const filter=el(head,'button','','只看通過');filter.type='button';filter.setAttribute('aria-pressed','false');
- div(box,'sub','依價格動能與相似走勢排序。淨報酬中位數來自歷史樣本，並非未來預測。點選個股看條件與風險。');
- const list=div(box,'list');
- const header=div(list,'row captions');
- ['排名／股票','收盤價','近 5 日','歷史淨報酬中位數','狀態'].forEach(s=>div(header,'',s));
- const empty=div(list,'empty','目前沒有通過的標的');empty.hidden=items.length>0;
- const rows=[];
- items.forEach((f,i)=>{
-   const row=el(list,'details','stock');rows.push(row);
-   const sum=el(row,'summary','row');
-   const name=div(sum,'stockname');el(name,'small','',String(i+1).padStart(2,'0'));
-   const label=div(name,'');el(label,'b','',f.name);el(label,'small','',f.id);
-   div(sum,'',fmt(f.c));div(sum,tone(f.r5),pct(f.r5));div(sum,tone(f.median),pct(f.median));
-   div(sum,pass(f)?'passed':'wait',pass(f)?'通過':'觀察');
-   const body=div(row,'body3');
-   const review=result.asof===first.date&&first.review[f.id];
-   el(body,'b','',review?'AI 盤後短評':'模型判讀');
-   div(body,'',review||('近 5 日上漲 '+fmt(f.r5)+'%，收盤'+(f.c>f.m20?'站上':'未站上')+'月線。'+(f.c===f.hi?'已到近 20 日最高收盤，留意突破能否延續。':'留意前高壓力。')));
-   const data=div(body,'stats');
-   for(const [key,v] of [['5 日線',f.m5],['20 日線',f.m20],['5 日最低收盤',f.lo],['20 日最高收盤',f.hi]]){
-     const cell=div(data,'');el(cell,'small','',key);el(cell,'b','',fmt(v));
-   }
-   div(body,'','驗證條件｜次日收盤守住 '+fmt(f.m5)+' 並高於 '+fmt(f.c)+' 才支持續強。跌破 '+fmt(f.lo)+' 則原短線假設失效。');
-   div(body,'','風險檢查｜60 筆相似情境中 '+f.wins+' 筆扣費後為正，約兩成樣本淨報酬在 '+pct(f.q20)+' 以下。');
-   div(body,'sub',pass(f)?'符合三項初篩條件。':'未通過項目　'+[f.c<=f.m20?'未站上月線':'',f.median<=0?'歷史中位數未轉正':'',f.wins<=30?'正報酬樣本未過半':''].filter(Boolean).join('、'));
-   const sources=div(body,'sources');
-   link(sources,'證交所個股行情','https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=html&date='+result.asof.replaceAll('-','')+'&stockNo='+f.id);
-   link(sources,'公開資訊觀測站','https://mops.twse.com.tw/');
- });
- filter.onclick=()=>{
-   const only=filter.getAttribute('aria-pressed')!=='true';filter.setAttribute('aria-pressed',String(only));
-   filter.textContent=only?'全部觀察':'只看通過';rows.forEach((row,i)=>row.hidden=only&&!pass(items[i]));empty.hidden=only?!!count:!!items.length;
- };
- archive(box,h,result,items);
- const method=el(box,'details','more');
- el(method,'summary','','怎麼選股與驗證？');
- for(const t of [
- '資料範圍｜網站收盤價與同日市值名單交叉比對的上市大型股，最多 60 檔。每次開啟讀取最新資料。選股看最近 70 個交易日，採未還原收盤，除權息可能影響結果。',
- '動能初篩｜5 日上漲且低於 15%、收盤不低於 5 日線、單日漲幅低於 7%、近 19 筆日報酬標準差至少 0.2%。排除缺值與單日變動超過 10.15% 的異常區間。這些是研究設定，未經樣本外驗證。',
- '相似樣本｜以 1、3、5 日漲幅、5 與 20 日均線乖離及波動度作最近鄰比對。從同一股票池選取 60 筆已到期的相似股日，每個日期最多 3 筆。樣本會重疊，存在選樣偏誤，不等於獨立交易或實盤勝率。',
- '排序｜以歷史淨報酬中位數為主，考慮下檔損失、五日動能、月線及波動。最多列 10 檔。通過須站上月線、歷史淨報酬中位數為正且正報酬樣本過半。模型只使用價格，未確認最新財報、籌碼、成交量或重大消息。',
- '模擬｜每邊手續費假設 0.1425%，賣出另估 0.3% 證交稅。未含滑價、最低手續費、股利及無法成交情形。逐日驗證所有列入觀察的股票，不用盤中最高價回推。'
- ])div(method,'sub',t);
- const sources=div(method,'sources');
- link(sources,'歷史收盤','analysis-history/closes_70d.json');link(sources,'當日股票池','analysis-history/depth/'+result.asof+'.json');
- link(sources,'費稅說明','https://moneyschool.kgi.com.tw/beginner/firsttimer/dim-1603');
-}
 let request=0;
 window.openThreeDay=async()=>{
  const box=document.getElementById('three-panel'),seq=++request;
@@ -1989,13 +1835,7 @@ window.openThreeDay=async()=>{
  document.querySelectorAll('button[id^="btn-"]').forEach(b=>b.className=active+(b===tab?'bg-blue-600 text-white shadow-md':'text-slate-500 hover:bg-slate-100'));
  box.classList.remove('hidden');box.textContent='正在比對近 70 個交易日的收盤資料…';
  try{
-   const [h,m]=await Promise.all([get('analysis-history/closes_70d.json'),get('market-analysis.json').catch(()=>null)]);
-   const date=h.dates.at(-1);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||String(m?.data_date||'').slice(0,10)>date)throw Error('日期不同步');
-   const depth=await get('analysis-history/depth/'+date+'.json');
-   if(seq!==request)return;
-   const result=shortlist(h,depth);
-   box.replaceChildren();display(box,h,result,m);
+   if(!window.ThreeCloud)throw Error("選股模組載入失敗");return await window.ThreeCloud.show(box);
  }catch(e){if(seq===request)box.textContent='個股資料尚未同步，暫停排名。請稍後按「刷新數據」再試。';console.error(e)}
 };
 window.addEventListener('DOMContentLoaded',()=>{if(new URLSearchParams(location.search).get('view')==='three')openThreeDay()});
