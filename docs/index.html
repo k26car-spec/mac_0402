@@ -155,6 +155,12 @@ function organizeMarket(panel,d) {
  banner.setAttribute('aria-hidden','true');
  panel.prepend(scan);
  panel.append(...Object.values(groups));
+ panel._bandsResize?.disconnect();
+ try { if(mountMarketChart(panel,scan,bars,ins)){
+   groups.trend.querySelector('[data-chart-fallback]')?.remove();
+   groups.trend.querySelector('summary').firstChild.nodeValue='成交量與法人';
+   groups.trend.querySelector('summary small').textContent='近期成交金額與三大法人買賣超';
+ }} catch(error) {console.error('日 K 載入失敗',error)}
  const route=()=>{
    const root=panel.querySelector('#insight-root');
    if(root && !root.dataset.organized){
@@ -187,6 +193,186 @@ function organizeMarket(panel,d) {
    breadth.s.textContent=finite(x.otc_pct)?'櫃買 '+signed(x.otc_pct,2)+'%':'家數不含平盤';
    describe(x);
  }).catch(()=>{breadth.s.textContent='同日資料不足'});
+}
+</script>
+<style>
+#market-panel .bb-chart{background:white;border:1px solid #dae3ed;border-radius:16px;padding:16px 20px;margin:0 0 16px;color:#1c314d;box-shadow:0 6px 24px #173f7009}
+.bb-chart .bb-row{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.bb-chart .bb-period{display:flex;gap:2px;background:#edf2f8;border-radius:9px;padding:3px}
+.bb-chart button{padding:5px 12px;font-size:13px;font-weight:700;color:#475569;border-radius:7px;cursor:pointer}
+.bb-chart button[aria-pressed=true]{background:#19395c;color:white}
+.bb-chart .bb-vals{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;font-weight:650;margin-top:9px}
+.bb-chart .bb-info{font-size:13px;line-height:1.6;color:#526784}
+.bb-chart .bb-plot{position:relative;min-width:0;margin:4px 0;cursor:crosshair;touch-action:pan-y}
+.bb-chart .bb-plot svg{display:block;width:100%}
+.bb-chart .bb-levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.bb-chart .bb-levels>div{border-radius:9px;padding:9px 13px;line-height:1.6;font-size:13px}
+.bb-chart .bb-levels strong{font-size:16px}
+.bb-chart summary{cursor:pointer;font-size:12px;color:#48607c}
+@media(max-width:640px){
+ #market-panel .bb-chart{padding:12px 10px}
+ .bb-chart .bb-vals{font-size:12px;gap:4px 8px}
+ .bb-chart button{padding:6px 9px}
+ .bb-chart .bb-info{font-size:12px}
+ .bb-chart .bb-levels>div{padding:7px 9px;font-size:12px}
+ .bb-chart .bb-levels strong{font-size:14px}
+}
+</style>
+<script>
+function marketBands(rows){
+ const out=[];
+ for(let i=19;i<rows.length;i++){
+   const closes=rows.slice(i-19,i+1).map(r=>r[4]);
+   const mid=closes.reduce((s,c)=>s+c,0)/20;
+   const width=2*Math.sqrt(closes.reduce((s,c)=>s+(c-mid)**2,0)/20);
+   const [date,o,h,l,c]=rows[i];
+   out.push({date,o,h,l,c,mid,up:mid+width,dn:mid-width});
+ }
+ return out;
+}
+function mountMarketChart(panel,scan,rows,ins){
+ const valid=Array.isArray(rows)&&rows.length>=20&&rows.every((r,i)=>Array.isArray(r)&&/^\d{4}-\d{2}-\d{2}$/.test(r[0])&&(!i||r[0]>rows[i-1][0])&&r.slice(1,5).length===4&&r.slice(1,5).every(n=>Number.isFinite(n)&&n>0)&&r[2]>=Math.max(r[1],r[4])&&r[3]<=Math.min(r[1],r[4]));
+ if(!valid)return false;
+ const all=marketBands(rows),end=all.at(-1),ref=all.at(-6);
+ const fmt=(n,dp=0)=>n.toLocaleString('zh-TW',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+ const make=(parent,tag,cls,txt)=>{
+   const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;parent.append(n);return n;
+ };
+ const box=document.createElement('section');box.className='bb-chart';
+ box.setAttribute('aria-label','加權指數日 K 線與布林通道');
+ const head=make(box,'div','bb-row');
+ make(head,'strong','','日 K · 布林通道');
+ const periods=make(head,'div','bb-period');
+ const up='#cf2937',down='#008256',blue='#1e5bbb',violet='#7851bf',orange='#aa5407';
+ const short=end.c>end.mid&&end.mid>ref?.mid?1:end.c<end.mid&&end.mid<ref?.mid?-1:0;
+ const trend=make(box,'div','bb-info');trend.style.marginTop='9px';
+ const tag=make(trend,'b','',!ref?'短線待確認':short>0?'短線偏多':short<0?'短線偏空':'短線方向分歧');
+ tag.style.color=short>0?up:short<0?down:'#526784';
+ const diff=(end.c/end.mid-1)*100;
+ trend.append('　收盤'+(diff===0?'位於中軌':(diff>0?'高於':'低於')+'中軌 '+fmt(Math.abs(diff),2)+'%')+(ref?'，中軌近 5 日'+(end.mid>ref.mid?'上彎':end.mid<ref.mid?'下彎':'持平'):''));
+ const legend=make(box,'div','bb-vals'),read=make(box,'div','bb-info');
+ read.style.marginTop='4px';read.style.wordBreak='keep-all';
+ const plot=make(box,'div','bb-plot');plot.tabIndex=0;
+ plot.setAttribute('aria-label','移動指標或點選 K 棒查看數字，左右鍵切換日期，Esc 回到最新日');
+ const levels=make(box,'div','bb-levels');
+ const details=make(box,'details','bb-info');make(details,'summary','','價位依據與計算方式');
+ const lines=[];
+ for(const [key,label,side,color,bg] of [['support','支撐',-1,blue,'#edf5ff'],['resistance','壓力',1,orange,'#fff5e9']]){
+   const items=ins?.core?.[key];
+   let list=(Array.isArray(items)?items:[]).filter(x=>Number.isFinite(x?.level)&&x.level>0&&(x.level-end.c)*side>0)
+     .sort((a,b)=>side*(a.level-b.level)).filter((x,i,a)=>!i||x.level!==a[i-1].level).slice(0,2);
+   if(!list.length){
+     const prior=rows.slice(-21,-1).map(r=>r[side>0?2:3]);
+     const level=side>0?Math.max(...prior):Math.min(...prior);
+     if((level-end.c)*side>0)list=[{level,basis:'前 '+prior.length+' 個交易日'+(side>0?'最高':'最低')+'點（備用參考）'}];
+   }
+   const cell=make(levels,'div');cell.style.background=bg;cell.style.color=color;
+   make(cell,'strong','',label+' '+(list.length?fmt(list[0].level,2):'待確認'));
+   if(list.length){
+      lines.push({v:list[0].level,color,label});
+      make(cell,'div','','距收盤 '+(side>0?'+':'−')+fmt(Math.abs(list[0].level/end.c-1)*100,2)+'%');
+      if(list[1])make(cell,'div','','次'+label+' '+fmt(list[1].level,2));
+      list.forEach(x=>make(details,'p','',label+' '+fmt(x.level,2)+' · '+(x.basis||'同日盤後分析')));
+   }
+ }
+ lines.push({v:end.c,color:'#263d57',label:'收盤'});
+ make(details,'p','','水平標籤取整點，精確數值見下方價位卡。紅 K 收高於開，綠 K 收低於開。中軌為 20 日收盤均線，上下軌為中軌加減 2 倍母體標準差。收盤在中軌上方且中軌高於 5 個交易日前為短線偏多，反向為偏空，其餘為分歧。');
+ make(details,'p','','虛線標示最新交易日的最近支撐與壓力，優先採同日分析。切換區間只改變顯示天數。點選 K 棒查看當日行情與三軌，點圖外或按 Esc 回到最新日。');
+ let period=40,selected=-1,buttons=[],frame=0;
+ function draw(){
+   const w=Math.floor(plot.getBoundingClientRect().width);
+   if(w<100||!box.isConnected)return;
+   const mobile=w<540,h=mobile?290:350,top=17,bottom=h-29,right=w-(mobile?88:106),left=4;
+   const data=all.slice(-period),step=(right-left)/data.length,body=Math.max(1.3,Math.min(18,step*.64));
+   const prices=[...data.flatMap(p=>[p.h,p.l,p.up,p.dn]),...lines.map(x=>x.v)];
+   const lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1;
+   const y=n=>hi===lo?(top+bottom)/2:top+(hi-n)/range*(bottom-top),x=i=>left+(i+.5)*step;
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('height',h);svg.setAttribute('role','img');
+   svg.setAttribute('aria-label',data[0].date+' 至 '+end.date+' 加權日 K，'+trend.textContent);
+   const shape=(name,attrs,txt)=>{
+     const n=document.createElementNS(svg.namespaceURI,name);
+     for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+     if(txt!=null)n.textContent=txt;svg.append(n);return n;
+   };
+   const line=(x1,y1,x2,y2,stroke,extra={})=>shape('line',{x1,y1,x2,y2,stroke,...extra});
+   const text=(a,b,t,fill,anchor='start')=>shape('text',{x:a,y:b,fill,'font-size':mobile?10.5:12,'text-anchor':anchor},t);
+   const pts=k=>data.map((p,i)=>x(i)+','+y(p[k]));
+   for(let j=0;j<=4;j++){
+     const v=lo+range*j/4;
+     line(left,y(v),right,y(v),'#dfe7ef');
+   }
+   shape('polygon',{points:pts('up').concat(pts('dn').reverse()).join(' '),fill:'#edf1ff','fill-opacity':.64});
+   for(const [k,color] of [['up',violet],['dn','#087e89'],['mid','#ae6706']])
+     shape('polyline',{points:pts(k).join(' '),stroke:color,fill:'none','stroke-width':1.7,'stroke-linejoin':'round'});
+   data.forEach((p,i)=>{
+     const color=p.c>p.o?up:p.c<p.o?down:'#64748b';
+     line(x(i),y(p.h),x(i),y(p.l),color,{'stroke-width':1.15});
+     shape('rect',{x:x(i)-body/2,y:Math.min(y(p.o),y(p.c)),width:body,height:Math.max(1.2,Math.abs(y(p.c)-y(p.o))),fill:color,rx:.5});
+   });
+   const ticks=Math.min(data.length,mobile?4:7);
+   for(let j=0;j<ticks;j++){
+     const i=Math.round(j*(data.length-1)/Math.max(1,ticks-1));
+     text(j===0?left:j===ticks-1?right:x(i),h-6,data[i].date.slice(5).replace('-','/'),'#546982',j===0?'start':j===ticks-1?'end':'middle');
+   }
+   // 分開鄰近標籤，保留水平線的實際價位。
+   const marks=lines.map(m=>({...m,a:y(m.v)})).sort((a,b)=>a.a-b.a);
+   marks.forEach((m,i)=>m.b=Math.max(m.a,i?marks[i-1].b+25:top));
+   for(let i=marks.length-1;i>=0;i--)marks[i].b=Math.min(marks[i].b,i===marks.length-1?bottom:marks[i+1].b-25);
+   for(let j=0;j<=4&&hi>lo;j++){
+     const v=lo+range*j/4;
+     if(marks.every(m=>Math.abs(m.b-y(v))>20))text(right+12,y(v)+4,fmt(v),'#64748b');
+   }
+   marks.forEach(m=>{
+     line(left,m.a,right,m.a,m.color,{'stroke-dasharray':m.label==='收盤'?'2 4':'6 4','stroke-width':1.2});
+     line(right,m.a,right+10,m.b,m.color);
+     shape('rect',{x:right+9,y:m.b-10,width:w-right-9,height:20,rx:4,fill:m.color});
+     text((right+9+w)/2,m.b+4,m.label+' '+fmt(m.v),'white','middle');
+   });
+   const cursor=line(0,top,0,bottom,'#657994',{'stroke-dasharray':'3 3'});
+   const dot=shape('circle',{r:4,fill:'#233f68',stroke:'white','stroke-width':1.5});
+   function inspect(i){
+     selected=i;const p=data[i]||end;
+     cursor.style.display=dot.style.display=i<0?'none':'';
+     cursor.setAttribute('x1',x(i));cursor.setAttribute('x2',x(i));dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(p.c));
+     legend.replaceChildren();
+     for(const [label,val,color] of [['上軌',p.up,violet],['中軌',p.mid,'#985700'],['下軌',p.dn,'#087680']])
+       make(legend,'span','',label+' '+fmt(val,2)).style.color=color;
+     read.textContent=p.date.slice(5).replace('-','/')+'　'+['開','高','低','收'].map((s,j)=>s+fmt([p.o,p.h,p.l,p.c][j],2)).join('  ');
+   }
+   const pick=e=>inspect(Math.max(0,Math.min(data.length-1,Math.floor((e.clientX-plot.getBoundingClientRect().left-left)/step))));
+   plot.onpointermove=e=>{if(e.pointerType==='mouse')pick(e)};
+   plot.onclick=e=>{plot.focus({preventScroll:true});pick(e)};
+   plot.onpointerleave=e=>{if(e.pointerType==='mouse')inspect(-1)};
+   plot.onblur=()=>inspect(-1);
+   plot.onkeydown=e=>{
+     if(e.key==='Escape')inspect(-1);
+     if(['ArrowLeft','ArrowRight'].includes(e.key)){
+       e.preventDefault();inspect(Math.max(0,Math.min(data.length-1,(selected<0?data.length-1:selected)+(e.key==='ArrowLeft'?-1:1))));
+     }
+   };
+   plot.replaceChildren(svg);inspect(selected<data.length?selected:-1);
+   buttons.forEach(b=>b.setAttribute('aria-pressed',String(+b.value===period)));
+ }
+ for(const n of [20,40,60]){
+    if(n>all.length)continue;
+    const b=make(periods,'button','',n+' 日');b.type='button';b.value=n;
+    b.onclick=()=>{period=n;selected=-1;draw()};buttons.push(b);
+ }
+ if(all.length<40)period=20;
+ scan.after(box);
+ try{
+   draw();
+   if(window.ResizeObserver){
+     let prevWidth=-1;
+     panel._bandsResize=new ResizeObserver(([entry])=>{
+       const w=entry.contentRect.width;if(w===prevWidth)return;prevWidth=w;
+       cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
+     });
+     panel._bandsResize.observe(plot);
+   }
+   return true;
+ }catch(e){box.remove();console.error(e);return false}
 }
 </script>
 </head>
@@ -917,7 +1103,7 @@ function organizeMarket(panel,d) {
         const watchRows = (d.watch || []).map(w => `<li style="font-size:13px;margin-bottom:6px;">${w}</li>`).join('');
 
         const sectionCard = (num, title, inner) => `
-            <div data-market-section="${({'一':'world','二':'trend','三':'trend','四':'trend','五':'source','八':'risk','九':'source'})[num]}" style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.08);margin-bottom:16px;">
+            <div ${num==='三'?'data-chart-fallback':''} data-market-section="${({'一':'world','二':'trend','三':'trend','四':'trend','五':'source','八':'risk','九':'source'})[num]}" style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.08);margin-bottom:16px;">
                 <div style="background:#1e293b;padding:12px 16px;"><span style="font-size:14px;font-weight:900;color:#fff;">${num}、${title}</span></div>
                 <div style="padding:16px;">${inner}</div>
             </div>`;
