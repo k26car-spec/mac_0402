@@ -213,6 +213,32 @@
     "value": 38986,
     "verify_on": "2027-01-21",
     "fail_condition": "1/21 收盤高於38,986"
+   },
+   {
+    "id": "20261223-91",
+    "horizon": "5d",
+    "tag": "rebound",
+    "statement": "範例：反彈後5個交易日內最低價不跌破反彈起漲點",
+    "basis": "範例：A類跌深技術性反彈，12項檢查僅3項符合，量縮",
+    "counter_evidence": "範例：上漲家數占67%",
+    "metric": "taiex_low_min",
+    "op": "gt",
+    "value": 37263.14,
+    "verify_on": "2026-12-30",
+    "fail_condition": "範例：期間最低價 ≤ 37,263.14"
+   },
+   {
+    "id": "20261223-92",
+    "horizon": "5d",
+    "tag": "event",
+    "statement": "範例：連續休市前最後交易日（12/31）收盤不低於12/30收盤",
+    "basis": "範例：元旦連休 3 天前最後交易日，外部事件與復市跳空風險",
+    "counter_evidence": "範例：年底作帳賣壓",
+    "metric": "taiex_close",
+    "op": "gt",
+    "value": 38040.02,
+    "verify_on": "2026-12-31",
+    "fail_condition": "範例：12/31 收盤 ≤ 38,040.02"
    }
   ],
   "tomorrow_watch": [
@@ -242,6 +268,333 @@
    "data_gaps": [],
    "note": "範例：今天只有未驗證或低於基準的訊號，僅作輔助觀察；高檔反轉預警是停利紀律，不是預測，沒有用它升級風險",
    "top_reversal_level": 3
+  },
+  "risk_tracking": [
+   {
+    "id": "chip-export-law",
+    "title": "美國 AI 晶片出口管制法案",
+    "category": "政策",
+    "original_risk": "法案通過使電子權值股單日重挫，電子零組件類指數 -6.96%",
+    "status": "風險延後",
+    "evidence": "範例：法案已通過兩院、送交總統簽署，尚未簽署也尚未生效；電子工業類指數單日 -4.28%，風險尚未解除",
+    "next_check": "2026-12-30",
+    "answers": {
+     "original_resolved": false,
+     "delayed_only": true,
+     "impact_reduced": false,
+     "new_risk": null,
+     "sentiment_overreaction": "範例：下跌幅度大於簽署前可確認的影響，但尚無證據判定過度反應"
+    },
+    "resolve_condition": {
+     "metric": "taiex_close",
+     "op": "gt",
+     "value": 38986.48,
+     "verify_on": "2026-12-30",
+     "horizon": "5d"
+    }
+   }
+  ],
+  "event_scenarios": [
+   {
+    "event": "美國 AI 晶片出口管制法案",
+    "decision_maker": "美國總統（簽署或否決）；商務部（訂施行細則）",
+    "stage": "範例：國會兩院已通過，待總統簽署",
+    "deadline": "範例：依美國憲法，國會休會前送交後 10 日（不含週日）內簽署或否決",
+    "source_type": "正式法規",
+    "source": "範例：美國國會網站法案頁面 https://www.congress.gov （2026-12-21 眾議院 331 比 0 通過）",
+    "next_actions": [
+     "簽署",
+     "否決並退回",
+     "逾期未簽署"
+    ],
+    "timeline": [
+     {
+      "date": "2026-12-20",
+      "item": "參議院一致同意通過"
+     },
+     {
+      "date": "2026-12-21",
+      "item": "眾議院 331 比 0 通過，送交總統"
+     }
+    ],
+    "scenarios": [
+     {
+      "name": "簽署生效",
+      "condition": "總統在期限內簽署",
+      "next_step": "商務部訂定施行細則與申請審查流程",
+      "direct_affected": [
+       "輝達供應鏈",
+       "先進封裝"
+      ],
+      "indirect_affected": [
+       "台灣 AI 伺服器代工",
+       "記憶體"
+      ],
+      "priced_in": "範例：電子工業類指數已跌 4.28%，反映部分",
+      "verify": "白宮公告簽署日與細則草案"
+     },
+     {
+      "name": "否決或延後",
+      "condition": "總統否決或要求修改",
+      "next_step": "國會是否覆議（需三分之二）",
+      "direct_affected": [
+       "輝達供應鏈"
+      ],
+      "indirect_affected": [],
+      "priced_in": "尚未反映",
+      "verify": "國會覆議表決紀錄"
+     }
+    ]
+   }
+  ],
+  "supply_chain": [
+   {
+    "event": "美國 AI 晶片出口管制法案",
+    "first_hit": [
+     "電子零組件",
+     "半導體"
+    ],
+    "cost_bearer": [
+     "終端 AI 晶片設計公司與雲端客戶"
+    ],
+    "pass_through": "範例：部分可轉嫁，需看客戶議價力",
+    "switch_possible": "範例：短期很難，先進製程與封裝沒有替代",
+    "order_delay_risk": "範例：中國客戶訂單遞延風險高",
+    "capacity_reallocation": "範例：產能可轉給非中國客戶，但需時間",
+    "final_impact": "範例：毛利率受壓、估值倍數收縮風險大於營收影響",
+    "direct": [
+     "台積電"
+    ],
+    "indirect": [
+     "日月光",
+     "台達電"
+    ],
+    "substitute_beneficiaries": [
+     "非受管制市場客戶比重高者"
+    ],
+    "potential_victims": [
+     "中國業務比重高的 IC 設計"
+    ],
+    "first_fallers_vs_most_damaged": {
+     "first_fallers": [
+      "台積電",
+      "聯發科"
+     ],
+     "most_damaged": [
+      "聯發科"
+     ],
+     "match": false,
+     "note": "範例：最先下跌的是權值股；基本面受損最大的是中國業務比重最高者，兩者不完全一致"
+    }
+   }
+  ],
+  "valuation_view": {
+   "drivers": {
+    "企業獲利變化": {
+     "assessment": "範例：近四季盈餘仍在上升，尚未見獲利下修",
+     "evidence": "盈餘效應 0.01%（近20日，程式）",
+     "data_status": "程式數字"
+    },
+    "未來成長預期變化": {
+     "assessment": "範例：管制法案可能下修未來訂單預期，無官方預估數可驗證",
+     "evidence": "",
+     "data_status": "資料不足"
+    },
+    "估值倍數變化": {
+     "assessment": "範例：倍數收縮是近期跌幅主因",
+     "evidence": "本益比效應 -2.89%（近20日，程式）",
+     "data_status": "程式數字"
+    },
+    "市場流動性變化": {
+     "assessment": "範例：融資餘額下降、外資賣超，屬去槓桿",
+     "evidence": "融資餘額 4,202 億，單日 -41 億",
+     "data_status": "程式數字"
+    },
+    "風險溢酬變化": {
+     "assessment": "範例：美債殖利率高檔，風險溢酬代理偏低",
+     "evidence": "風險溢酬代理 0.51%",
+     "data_status": "程式數字"
+    },
+    "短期情緒與籌碼變化": {
+     "assessment": "範例：廣度顯示全面性賣壓，情緒偏恐慌",
+     "evidence": "上漲家數 187／下跌 830",
+     "data_status": "程式數字"
+    }
+   },
+   "implied_growth_note": "範例：加權本益比 18.06，依 7%／8%／9% 要求報酬率隱含成長 1.46／2.46／3.46%（粗估，取決於假設）",
+   "expectation_gap_note": "資料不足：官方資料沒有分析師預估，未查到可靠來源",
+   "shrink_note": "範例：歷史樣本只有一年，若本益比回到一年中位數，估算跌幅見 market-depth.json；樣本不足時不推算",
+   "repair_conditions_note": "範例：回到60日高需上漲 31.0%，需要盈餘上修或倍數回升",
+   "future_expectation_check": "範例：目前盈餘未下降，但管制法案使未來成長預期轉弱的風險已出現",
+   "cyclicals_note": "範例：記憶體、航運等景氣循環股改看股價淨值比與供需，不以本益比判斷"
+  },
+  "breadth_view": {
+   "classification": "無明確類型（混合）",
+   "reconcile": "範例：廣度分類為無明確類型（混合）（上漲 651／下跌 321、櫃買 0.097%）；前十大權值股貢獻 524.6 點，其餘 244.3 點，電子權值股是主因但並非只有權值股下跌"
+  },
+  "timeline": [
+   {
+    "horizon": "1個交易日",
+    "events": [],
+    "none_note": "範例：已查證官方與主要財經來源，該期間沒有其他重大事件"
+   },
+   {
+    "horizon": "3個交易日",
+    "events": [],
+    "none_note": "範例：已查證官方與主要財經來源，該期間沒有其他重大事件"
+   },
+   {
+    "horizon": "5個交易日",
+    "events": [
+     {
+      "date": "2026-12-31",
+      "name": "連續休市前最後交易日（休市 3 天：2027-01-01～2027-01-03）",
+      "confidence": "官方休市日",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2026-12-31"
+     },
+     {
+      "date": "2026-12-31",
+      "name": "年度最後交易日（年底作帳／結算）",
+      "confidence": "官方休市日推算",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2026-12-31"
+     }
+    ],
+    "none_note": ""
+   },
+   {
+    "horizon": "10個交易日",
+    "events": [],
+    "none_note": "範例：已查證官方與主要財經來源，該期間沒有其他重大事件"
+   },
+   {
+    "horizon": "20個交易日",
+    "events": [
+     {
+      "date": "2027-01-20",
+      "name": "期貨／月選擇權結算日（每月第三個週三）",
+      "confidence": "官方契約規格（遇休市提前）",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-01-20"
+     }
+    ],
+    "none_note": ""
+   },
+   {
+    "horizon": "30天",
+    "events": [],
+    "none_note": "範例：已查證官方與主要財經來源，該期間沒有其他重大事件"
+   },
+   {
+    "horizon": "60天",
+    "events": [
+     {
+      "date": "2027-02-01",
+      "name": "連續休市前最後交易日（休市 9 天：2027-02-02～2027-02-10）",
+      "confidence": "官方休市日",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-02-01"
+     },
+     {
+      "date": "2027-02-17",
+      "name": "期貨／月選擇權結算日（每月第三個週三）",
+      "confidence": "官方契約規格（遇休市提前）",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-02-17"
+     }
+    ],
+    "none_note": ""
+   },
+   {
+    "horizon": "90天",
+    "events": [
+     {
+      "date": "2027-02-26",
+      "name": "MSCI 季度指數審查生效日（月底最後營業日，規律推算）",
+      "confidence": "規律推算，需查證官方公告",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-02-26"
+     },
+     {
+      "date": "2027-03-17",
+      "name": "期貨／月選擇權結算日（每月第三個週三）",
+      "confidence": "官方契約規格（遇休市提前）",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-03-17"
+     },
+     {
+      "date": "2027-03-18",
+      "name": "中央銀行理監事會（季度，規律推算）",
+      "confidence": "規律推算，需查證官方公告",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-03-18"
+     },
+     {
+      "date": "2027-03-19",
+      "name": "FTSE 季度審查生效日（第三個週五收盤後，規律推算）",
+      "confidence": "規律推算，需查證官方公告",
+      "direction": "波動可能放大",
+      "sectors": "全市場",
+      "market_expectation": "範例：市場尚無明確預期",
+      "expectation_gap": "範例：若成交量異常放大代表預期落差",
+      "resolve_condition": "範例：事件日過後波動與成交量回復正常",
+      "next_check": "2027-03-19"
+     }
+    ],
+    "none_note": ""
+   }
+  ],
+  "holiday_analysis": {
+   "external_events": "範例：休市期間可能有美國重要數據與政策發言",
+   "overseas_markets": "範例：美股在台股休市期間照常交易",
+   "gap_risk": "範例：復市當天可能跳空，需預留風險部位",
+   "preparation": "範例：長假前不加碼，先把停利線上移"
+  },
+  "rebound_view": {
+   "primary_class": "A",
+   "original_risk_check": {
+    "status": "尚待確認",
+    "evidence": "範例：法案尚未簽署也未生效，電子工業類指數單日 -4.28% 的原始利空沒有解除證據；風險追蹤清單項目仍為「風險延後」"
+   },
+   "supporting": [
+    "範例：上漲家數占 67%、前5日跌最深的三類股同步反彈"
+   ],
+   "against": [
+    "範例：適用檢查僅少數符合、成交量縮、收盤仍在 MA20 之下、程式燈號仍是空頭確認"
+   ]
   }
  }
 }

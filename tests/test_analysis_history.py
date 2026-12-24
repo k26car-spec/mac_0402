@@ -22,9 +22,11 @@ class Base(unittest.TestCase):
         self.market = Path(self.tmp.name) / 'market.json'
         self.old_sigbt = ah.SIGBT; ah.SIGBT = Path(self.tmp.name) / 'no_backtest.json'   # 預設不啟用預警有效性檢查
         self.old_rg0 = ah.REGIME; ah.REGIME = Path(self.tmp.name) / 'no_regime.json'     # 預設不啟用統一燈號檢查
+        self.old_v2 = (ah.DEPTH_JSON, ah.REGISTER); ah.DEPTH_JSON = Path(self.tmp.name) / 'no_depth.json'; ah.REGISTER = Path(self.tmp.name) / 'risk_register.json'   # 預設不啟用 V2 檢查
     def tearDown(self):
         ah.SIGBT = self.old_sigbt
         ah.REGIME = self.old_rg0
+        ah.DEPTH_JSON, ah.REGISTER = self.old_v2
         ah.HIST, ah.PRED, ah.REV, ah.FACTS, ah.INS = self.old; self.tmp.cleanup()
 
     def write_market(self, m): self.market.write_text(json.dumps(m, ensure_ascii=False))
@@ -114,7 +116,7 @@ class TestValidate(Base):
         self.write_market(FIX); ah.cmd_save('2026-12-23', str(self.market))
         self.write_facts({'2026-12-23': (37271.13, 37263.14, 38658.49, 104.37, -98603, 4202.3, -41.03, 7329.87), '2026-12-24': (37500.0, 37100.0, 37700.0, 60.0, -97000, 4190.0, -12.3, 6500.0)})
         ah.cmd_review('2026-12-24')
-        m = copy.deepcopy(FIX); m['insight']['predictions'] = [dict(x, id=x['id'].replace('20261223', '20261224'), verify_on={'2026-12-24': '2026-12-25', '2026-12-30': '2026-12-31', '2027-01-21': '2027-01-22'}[x['verify_on']]) for x in FIX['insight']['predictions']]
+        m = copy.deepcopy(FIX); m['insight']['predictions'] = [dict(x, id=x['id'].replace('20261223', '20261224'), verify_on={'2026-12-24': '2026-12-25', '2026-12-30': '2026-12-31', '2026-12-31': '2027-01-01', '2027-01-21': '2027-01-22'}[x['verify_on']]) for x in FIX['insight']['predictions']]
         m['insight']['review'] = {'reviewed_on': '2026-12-24', 'items': [{'prediction_id': '20261223-01', 'result': '不成立'}], 'commentary': {'right': [], 'wrong': [], 'ignored_signals': [], 'timing': 'x', 'error_source': 'x', 'improve': 'x'}}   # AI 想把成立改成不成立
         P = self.run_v(m, '2026-12-24'); self.assertTrue(any('完全一致' in x for x in P))
         m['insight']['review']['items'] = [{'prediction_id': '20261223-01', 'result': '成立'}]
@@ -229,6 +231,98 @@ class TestWindows(Base):
         od = self.od; ohlc = {d: [100, 101, 99, 100.0, 5000] for d in od}; ohlc[od[30]] = [100, 100, 90, 95.0, 5000]   # 單日 -5%
         p = self.pred(1, 2, 6); w = ah.window_stats([p], {'P1': {'result': '成立'}}, self.F, od, ohlc, 60)
         self.assertEqual(w['big_drop_days'], 1); self.assertEqual(w['missed'], 1); self.assertEqual(w['miss_rate_pct'], 100.0)
+
+
+class TestV2Guards(Base):
+    """V2.0 第16～22項守則：風險不得自行解除、事件來源分級、供應鏈傳導、估值、指數還原、反彈品質、事件時間軸。"""
+    D = {'index_decomposition': {'taiex_return_pct': -3.61, 'near_flat': False, 'classification': {'primary': '全面性空頭'}},
+         'rebound': {'active': False}, 'valuation': {'pe': 17.69, 'pe_percentile': None},
+         'calendar': {'events': [{'date': '2027-01-20', 'name': '期貨／月選擇權結算日（每月第三個週三）', 'category': '期貨結算', 'trading_days_ahead': 18}], 'long_holiday_within_10_trading_days': None},
+         'major_event_required': {'required': True, 'reasons': ['加權指數單日 -3.61%（≥2%）']}}
+    def setUp(self):
+        super().setUp(); ah.DEPTH_JSON.write_text(json.dumps(self.D))
+        self.write_facts({'2026-12-22': (38000, 37900, 38900, 10.0, -100000, 4243.0, -1.0, 7300.0), '2026-12-23': (37271.13, 37263.14, 38658.49, 104.37, -98603, 4202.3, -41.03, 7329.87)})
+        self.ins = {'predictions': [], 'risk_tracking': [{'id': 'chip-export', 'title': '晶片出口管制法案', 'original_risk': '美國通過晶片出口管制，電子權值股重挫', 'status': '風險延後', 'evidence': '法案送交簽署，尚未生效；電子類指數單日 -4.28%',
+                       'next_check': '2026-12-30', 'answers': {'original_resolved': False, 'delayed_only': True, 'impact_reduced': False, 'new_risk': None, 'sentiment_overreaction': '尚無證據顯示過度反應'}, 'resolve_condition': None}],
+            'event_scenarios': [{'event': '晶片出口管制法案', 'decision_maker': '美國總統', 'stage': '國會已通過，待簽署', 'deadline': '簽署期限 10 日', 'source_type': '正式法規', 'source': '美國國會網站 https://www.congress.gov 2026-12-21', 'next_actions': ['簽署', '否決'],
+                       'timeline': [{'date': '2026-12-20', 'item': '參議院通過'}, {'date': '2026-12-21', 'item': '眾議院通過'}],
+                       'scenarios': [{'name': '簽署生效', 'condition': '總統簽署', 'next_step': '商務部訂施行細則', 'direct_affected': ['輝達供應鏈'], 'indirect_affected': ['台灣封測'], 'priced_in': '電子類指數已跌 4.28%', 'verify': '看簽署公告'},
+                                     {'name': '否決', 'condition': '總統否決', 'next_step': '國會覆議', 'direct_affected': ['輝達供應鏈'], 'indirect_affected': [], 'priced_in': '尚未反映', 'verify': '看白宮公告'}]}],
+            'supply_chain': [{'event': '晶片出口管制法案', 'first_hit': ['電子零組件'], 'cost_bearer': ['品牌客戶'], 'pass_through': '部分可轉嫁', 'switch_possible': '短期不易', 'order_delay_risk': '中', 'capacity_reallocation': '可重分配', 'final_impact': '毛利率與估值',
+                              'direct': ['台積電'], 'indirect': ['日月光'], 'substitute_beneficiaries': [], 'potential_victims': ['聯發科'], 'first_fallers_vs_most_damaged': {'first_fallers': ['台積電'], 'most_damaged': ['聯發科'], 'match': False, 'note': '最先下跌的是權值股，最受傷的是中國業務比重高者'}}],
+            'valuation_view': {'drivers': {k: {'assessment': '說明', 'data_status': '資料不足'} for k in ('企業獲利變化', '未來成長預期變化', '估值倍數變化', '市場流動性變化', '風險溢酬變化', '短期情緒與籌碼變化')},
+                               'implied_growth_note': '加權本益比 17.69，隱含成長依假設而定', 'expectation_gap_note': '資料不足', 'shrink_note': '歷史樣本不足，不推算', 'repair_conditions_note': '需 +33% 才回60日高', 'future_expectation_check': '資料不足', 'cyclicals_note': '資料不足'},
+            'breadth_view': {'classification': '全面性空頭', 'reconcile': '漲 187／跌 830，櫃買 -4.63%，與電子權值股集中下跌並存：前十大貢獻 67.7%，其餘 32.3%'},
+            'timeline': [{'horizon': h, 'events': [], 'none_note': '已查證官方來源，無重大事件'} for h in ('1個交易日', '3個交易日', '5個交易日', '10個交易日', '20個交易日', '30天', '60天', '90天')]}
+        self.ins['timeline'][4] = {'horizon': '20個交易日', 'events': [{'date': '2027-01-20', 'name': '期貨／月選擇權結算日', 'confidence': '官方契約規格', 'direction': '波動放大', 'sectors': '全市場', 'market_expectation': '正常', 'expectation_gap': '無', 'resolve_condition': '結算後量能回復', 'next_check': '2027-01-21'}]}
+    def chk(self): return ah.v2_checks('2026-12-23', self.ins, {}, ah.load_facts())
+    def test_clean_passes(self): self.assertEqual(self.chk(), [])
+    def test_cannot_resolve_risk_without_evidence_condition(self):
+        self.ins['risk_tracking'][0]['status'] = '風險解除'; self.assertTrue(any('不得自行解除' in x for x in self.chk()))
+    def test_resolve_with_failing_condition_is_rejected(self):
+        self.ins['risk_tracking'][0].update(status='風險解除', resolve_condition={'metric': 'taiex_close', 'op': 'gt', 'value': 40000, 'verify_on': '2026-12-23'})
+        self.assertTrue(any('經程式驗證為' in x for x in self.chk()))
+    def test_resolve_with_true_condition_allowed(self):
+        self.ins['risk_tracking'][0].update(status='風險解除', resolve_condition={'metric': 'taiex_close', 'op': 'lt', 'value': 40000, 'verify_on': '2026-12-23'})
+        self.assertFalse(any('解除' in x and '不得' in x for x in self.chk()))
+    def test_open_risk_cannot_silently_disappear(self):
+        ah.REGISTER.write_text(json.dumps({'items': [{'id': 'tariff', 'title': '關稅談判', 'current_status': '尚待確認', 'opened_on': '2026-12-01', 'history': [], 'conditions': []}]}))
+        self.assertTrue(any('不可默默移除' in x for x in self.chk()))
+    def test_major_event_requires_scenarios_and_supply_chain(self):
+        self.ins['event_scenarios'] = []; self.assertTrue(any('event_scenarios 與 supply_chain 都必須' in x for x in self.chk()))
+    def test_official_source_needs_url(self):
+        self.ins['event_scenarios'][0]['source'] = '新聞報導'; self.assertTrue(any('官方文件網址' in x for x in self.chk()))
+    def test_speculation_cannot_be_written_as_certain(self):
+        e = self.ins['event_scenarios'][0]; e['source_type'] = '市場推測'; e['stage'] = '國會已通過，法案已生效'; self.assertTrue(any('不得寫成已確定' in x for x in self.chk()))
+    def test_supply_chain_must_check_first_fallers(self):
+        self.ins['supply_chain'][0].pop('first_fallers_vs_most_damaged'); self.assertTrue(any('最先下跌' in x for x in self.chk()))
+    def test_valuation_cannot_invent_percentile(self):
+        self.ins['valuation_view']['shrink_note'] = '本益比處於第 85 百分位'; self.assertTrue(any('百分位' in x for x in self.chk()))
+    def test_breadth_must_match_program_or_override(self):
+        self.ins['breadth_view']['classification'] = '權值股集中上漲'; self.assertTrue(any('必須等於程式分類' in x for x in self.chk()))
+        self.ins['breadth_view']['classification_override'] = {'reason': '前十大貢獻 67.7%，仍屬權值股集中'}; self.assertEqual(self.chk(), [])
+    def test_rebound_requires_view_and_prediction(self):
+        d = dict(self.D); d['rebound'] = {'active': True, 'primary_class': {'code': 'A'}, 'classes': {'F': {'eligible': False}}}; ah.DEPTH_JSON.write_text(json.dumps(d))
+        r = self.chk(); self.assertTrue(any('缺 rebound_view' in x for x in r)); self.assertTrue(any('tag=rebound' in x for x in r))
+        self.ins['rebound_view'] = {'primary_class': 'F', 'original_risk_check': {'status': '尚待確認', 'evidence': '法案尚未簽署，電子類 -4.28%'}, 'supporting': ['站回 MA20'], 'against': ['連 2 日未達']}
+        self.ins['predictions'] = [{'tag': 'rebound'}]; r = self.chk(); self.assertTrue(any('必須等於程式分類' in x for x in r)); self.assertTrue(any('eligible' in x or '不得判定為反轉' in x for x in r))
+    def test_timeline_needs_all_horizons_and_program_events(self):
+        self.ins['timeline'].pop(); self.assertTrue(any('八個期間' in x for x in self.chk()))
+    def test_timeline_must_include_program_calendar_events(self):
+        self.ins['timeline'][4]['events'][0]['date'] = '2027-01-21'; self.assertTrue(any('漏列程式日曆事件' in x for x in self.chk()))
+    def test_long_holiday_needs_analysis(self):
+        d = json.loads(json.dumps(self.D)); d['calendar']['long_holiday_within_10_trading_days'] = {'closed_range': ['2027-02-04', '2027-02-10'], 'closed_days': 7}; ah.DEPTH_JSON.write_text(json.dumps(d))
+        self.assertTrue(any('holiday_analysis' in x for x in self.chk()))
+        self.ins['holiday_analysis'] = {'external_events': '春節期間可能有 FOMC', 'overseas_markets': '美股照常交易', 'gap_risk': '復市可能跳空'}; self.assertFalse(any('holiday_analysis' in x for x in self.chk()))
+    def test_rebounding_day_requires_six_question_answers(self):
+        d = json.loads(json.dumps(self.D)); d['index_decomposition']['taiex_return_pct'] = 2.1; ah.DEPTH_JSON.write_text(json.dumps(d)); self.ins['risk_tracking'][0]['answers'] = {'original_resolved': False}
+        self.assertTrue(any('answers.' in x for x in self.chk()))
+    def test_missing_blocks_are_reported(self):
+        self.ins.pop('risk_tracking'); self.ins.pop('breadth_view'); r = self.chk(); self.assertTrue(any('risk_tracking' in x for x in r)); self.assertTrue(any('breadth_view' in x for x in r))
+    def test_review_picks_up_register_conditions_automatically(self):
+        ah.REGISTER.write_text(json.dumps({'items': [{'id': 'tariff', 'title': '關稅談判', 'current_status': '風險延後', 'opened_on': '2026-12-22', 'history': [],
+                                                      'conditions': [{'made_on': '2026-12-22', 'metric': 'taiex_close', 'op': 'lt', 'value': 38000, 'verify_on': '2026-12-23'}]}]}))
+        today = ah.cmd_review('2026-12-23'); it = [x for x in today['items'] if x['prediction_id'].startswith('RISK-tariff')]
+        self.assertEqual(len(it), 1); self.assertEqual(it[0]['result'], '成立'); self.assertEqual(it[0]['tag'], 'risk')
+        sc = ah.cmd_scoreboard(); self.assertIn('tag:risk', sc['stats'])
+    def test_register_update_is_append_only_and_feeds_review(self):
+        m = Path(self.tmp.name) / 'm.json'; ins = self.ins; ins['risk_tracking'][0].update(resolve_condition={'metric': 'taiex_close', 'op': 'gt', 'value': 39000, 'verify_on': '2026-12-30'})
+        m.write_text(json.dumps({'insight': ins})); ah.cmd_register_update('2026-12-23', str(m)); ah.cmd_register_update('2026-12-23', str(m))      # 同日重跑不重複
+        reg = ah.register(); self.assertEqual(len(reg['items']), 1); self.assertEqual(len(reg['items'][0]['history']), 1); self.assertEqual(len(reg['items'][0]['conditions']), 1)
+        rp = ah.register_predictions(); self.assertEqual(rp[0]['tag'], 'risk'); self.assertEqual(rp[0]['verify_on'], '2026-12-30')
+        ins['risk_tracking'][0]['status'] = '風險緩和'; m.write_text(json.dumps({'insight': ins})); ah.cmd_register_update('2026-12-24', str(m))
+        self.assertEqual([h['status'] for h in ah.register()['items'][0]['history']], ['風險延後', '風險緩和'])
+
+
+class TestV2Example(Base):
+    """範例檔（雲端 AI 的格式範例）照著寫就必須能通過 V2 檢查，避免範例本身與規則矛盾。"""
+    def test_example_passes_v2_checks(self):
+        sample = ROOT / 'tests' / 'market_fixtures' / 'market_depth_sample.json'
+        if not sample.exists(): self.skipTest('沒有 market_depth_sample.json')
+        ah.DEPTH_JSON = sample
+        self.assertEqual(ah.v2_checks('2026-12-23', FIX['insight'], {}, {}), [])
+    def test_example_has_all_v2_blocks(self):
+        for k in ('risk_tracking', 'event_scenarios', 'supply_chain', 'valuation_view', 'breadth_view', 'timeline'): self.assertIn(k, FIX['insight'], k)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

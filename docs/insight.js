@@ -228,6 +228,97 @@
     k.body.append(el('div', R.caveat, 'font-size:11px;color:#b45309;margin-top:4px')); return k;
   }
 
+  // ───────── V2.0：風險追蹤、事件情境、供應鏈、估值、指數還原、反彈品質、時間軸 ─────────
+  const RSCOL = { '風險解除': '#16a34a', '風險緩和': '#0ea5e9', '風險延後': '#ca8a04', '風險惡化': '#dc2626', '尚待確認': '#64748b' };
+  const lst = a => (Array.isArray(a) ? a.filter(Boolean).join('、') : (a || ''));
+  function riskCard(ins, REGR) {
+    const rt = ins.risk_tracking || [], es = ins.event_scenarios || [], sc = ins.supply_chain || [];
+    if (!rt.length && !es.length && !sc.length && !ins.no_risk_note && !ins.no_event_note) return null;
+    const k = card('七、風險追蹤與重大事件情境', '風險不得自行解除；每項附下一個驗證日');
+    if (rt.length) {
+      k.body.append(h4('風險追蹤清單（解除需有程式可驗證的條件）', '#dc2626'));
+      k.body.append(table(['風險', '狀態', '證據', '下一個驗證日'], rt.map(r => [{ t: r.title, css: 'text-align:left;font-weight:700' }, { t: r.status, css: `color:${RSCOL[r.status] || '#64748b'};font-weight:800` }, { t: r.evidence, css: 'text-align:left;font-size:12px' }, r.next_check])));
+      rt.forEach(r => { const a = r.answers || {}; const rows = [['原始利空是否正式解除', a.original_resolved === true ? '是' : a.original_resolved === false ? '否' : '—'], ['是否只是延後發生', a.delayed_only === true ? '是' : a.delayed_only === false ? '否' : '—'], ['影響程度是否實際下降', a.impact_reduced === true ? '是' : a.impact_reduced === false ? '否' : (a.impact_reduced || '—')], ['是否有新風險取代', a.new_risk || '沒有'], ['是否情緒過度反應', a.sentiment_overreaction || '—']]; k.body.append(details(`展開六問：${r.title}`, table(['問題', '回答'], rows.map(x => [x[0], { t: String(x[1]), css: 'text-align:left' }])))); });
+    } else if (ins.no_risk_note) k.body.append(el('div', ins.no_risk_note, 'color:#64748b'));
+    const reg = REGR && REGR.items || [];
+    if (reg.length) k.body.append(details(`持續追蹤清單歷史（共 ${reg.length} 項，只增不改）`, table(['風險', '目前狀態', '狀態歷史'], reg.map(x => [{ t: x.title, css: 'text-align:left' }, { t: x.current_status, css: `color:${RSCOL[x.current_status] || '#64748b'};font-weight:800` }, { t: (x.history || []).map(h => `${h.date.slice(5)}:${h.status}`).join(' → '), css: 'text-align:left;font-size:11px' }]))));
+    es.forEach(e => {
+      const b = el('div', '', 'background:#f8fafc;border-left:4px solid #6366f1;border-radius:8px;padding:10px 12px;margin:10px 0');
+      b.append(el('div', `事件情境推演：${e.event}`, 'font-weight:900;color:#312e81'));
+      b.append(row('來源分級', `${e.source_type}｜${e.source}`, e.source_type === '正式法規' ? '#16a34a' : e.source_type === '政策提案' ? '#0ea5e9' : '#ca8a04'), row('決策者／階段', `${e.decision_maker}｜${e.stage}`, '#475569'), row('重要期限', e.deadline, '#dc2626'));
+      b.append(table(['日期', '時間線'], (e.timeline || []).map(x => [x.date, { t: x.item, css: 'text-align:left' }])));
+      b.append(table(['情境', '條件', '下一步', '直接受影響', '間接受影響', '市場已反映', '驗證方式'], (e.scenarios || []).map(s => [{ t: s.name, css: 'font-weight:800;text-align:left' }, { t: s.condition, css: 'text-align:left' }, { t: s.next_step, css: 'text-align:left' }, { t: lst(s.direct_affected), css: 'text-align:left' }, { t: lst(s.indirect_affected), css: 'text-align:left' }, { t: s.priced_in, css: 'text-align:left' }, { t: s.verify, css: 'text-align:left' }])));
+      k.body.append(b);
+    });
+    sc.forEach(s => {
+      const b = el('div', '', 'background:#fffbeb;border-left:4px solid #f59e0b;border-radius:8px;padding:10px 12px;margin:10px 0');
+      b.append(el('div', `供應鏈風險傳導：${s.event}`, 'font-weight:900;color:#78350f'));
+      b.append(table(['項目', '內容'], [['最初受影響', lst(s.first_hit)], ['最終承擔成本', lst(s.cost_bearer)], ['可否轉嫁成本', s.pass_through], ['能否更換客戶或供應商', s.switch_possible], ['訂單遞延或取消風險', s.order_delay_risk], ['產能可否重分配', s.capacity_reallocation], ['最終對營收／毛利率／估值', typeof s.final_impact === 'string' ? s.final_impact : JSON.stringify(s.final_impact)]].map(x => [x[0], { t: String(x[1] ?? ''), css: 'text-align:left' }])));
+      b.append(table(['直接影響', '間接影響', '替代受益', '潛在受害'], [[lst(s.direct), lst(s.indirect), lst(s.substitute_beneficiaries), lst(s.potential_victims)]].map(r => r.map(x => ({ t: x || '—', css: 'text-align:left' })))));
+      const f = s.first_fallers_vs_most_damaged || {}; b.append(row('最先下跌 vs 基本面受損最大', `${f.match ? '一致' : '不一致'}｜最先下跌：${lst(f.first_fallers)}｜受損最大：${lst(f.most_damaged)}｜${f.note || ''}`, f.match ? '#16a34a' : '#dc2626'));
+      k.body.append(b);
+    });
+    return k;
+  }
+
+  function depthCard(ins, DP) {
+    if (!DP) return null; const d = DP.index_decomposition || {}, v = DP.valuation || {}, bv = ins.breadth_view, vv = ins.valuation_view;
+    const k = card('八、指數還原、市場廣度與估值', `程式依官方資料計算｜資料日 ${DP.as_of}`);
+    if (d.date) {
+      const c = d.classification || {};
+      k.body.append(el('div', `市場結構分類（規則判定，未經驗證）：${c.primary}${(c.also || []).length ? `；同時符合：${c.also.join('、')}` : ''}`, 'font-size:14px;font-weight:900;color:#0f172a'), list(c.evidence || []));
+      const f = x => (x === null || x === undefined ? '—' : x);
+      k.body.append(table(['項目', '數字'], [['加權指數', `${sfmt(d.taiex_change_pts, 1)} 點（${sfmt(d.taiex_return_pct, 2)}%）`], ['台積電貢獻', d.tsmc_points == null ? '資料不足' : `${sfmt(d.tsmc_points, 1)} 點（權重 ${d.tsmc_weight_pct}%${d.tsmc_share_pct != null ? `，占漲跌 ${d.tsmc_share_pct}%` : ''}）`], ['前五大權值股', d.top5_points == null ? '資料不足' : `${sfmt(d.top5_points, 1)} 點（權重 ${d.top5_weight_pct}%${d.top5_share_pct != null ? `，占 ${d.top5_share_pct}%` : ''}）`], ['前十大權值股', d.top10_points == null ? '資料不足' : `${sfmt(d.top10_points, 1)} 點（權重 ${d.top10_weight_pct}%${d.top10_share_pct != null ? `，占 ${d.top10_share_pct}%` : ''}）`], ['扣除前十大後其餘貢獻（估算）', d.rest_points_estimate == null ? '資料不足' : `${sfmt(d.rest_points_estimate, 1)} 點`],
+        ['櫃買指數', `${sfmt(d.otc_pct, 2)}%`], ['等權重平均／個股中位數', `${sfmt(d.equal_weight_pct, 2)}%／${sfmt(d.median_pct, 2)}%`], ['上漲／下跌／平盤家數', `${f(d.up)}／${f(d.down)}／${f(d.flat)}`], ['站上月線／季線比例', `${f(d.pct_above_ma20)}%／${f(d.pct_above_ma60)}%`], ['創20日新高／新低家數', `${f(d.new_20d_high)}／${f(d.new_20d_low)}`], ['類股漲跌差距', d.sector_spread_pp == null ? '—' : `${d.sector_spread_pp} 個百分點（最強 ${d.sector_best ? d.sector_best[0] + ' ' + sfmt(d.sector_best[1], 2) + '%' : '—'}；最弱 ${d.sector_worst ? d.sector_worst[0] + ' ' + sfmt(d.sector_worst[1], 2) + '%' : '—'}）`]].map(x => [x[0], { t: x[1], css: 'text-align:left' }])));
+      if (d.near_flat) k.body.append(el('div', '指數近平盤，貢獻占比已隱藏（會失真）。', 'font-size:11px;color:#b45309'));
+      if (d.top10) k.body.append(details('展開：前十大權值股逐檔貢獻', table(['股票', '權重%', '漲跌%', '貢獻點數'], d.top10.map(x => [x.name, String(x.weight_pct), sfmt(x.return_pct, 2), sfmt(x.points, 1)]), true)));
+      if (d.method) k.body.append(el('div', d.method, 'font-size:11px;color:#64748b;margin-top:4px'));
+    } else k.body.append(el('div', `指數還原資料不足：${d.error || ''}`, 'color:#b45309'));
+    if (bv) { k.body.append(h4('AI 對市場廣度的解讀（須與程式分類一致或說明）', '#6366f1'), row('分類', bv.classification + (bv.classification_override ? `（AI 另有判斷：${bv.classification_override.reason}）` : ''), '#475569'), row('調和說明', bv.reconcile, '#0f766e')); }
+    if (v.pe) {
+      k.body.append(h4('估值（市值加權估算，不是證交所官方大盤本益比）', '#0ea5e9'));
+      k.body.append(table(['指標', '數值', '歷史百分位', '25%／中位／75%'], [['本益比', v.pe, v.pe_percentile ?? '樣本不足', (v.pe_p25_p50_p75 || []).join(' ／ ') || '—'], ['股價淨值比', v.pb, v.pb_percentile ?? '樣本不足', (v.pb_p25_p50_p75 || []).join(' ／ ') || '—'], ['殖利率%', v.yield_pct, v.yield_pct_percentile ?? '樣本不足', '—']].map(r => r.map(x => ({ t: String(x), css: 'text-align:left' })))));
+      const dec = v.decomposition || {}, rows = Object.keys(dec).map(n => (dec[n].error ? [`近 ${n} 個交易日`, { t: '資料不足：' + dec[n].error, css: 'text-align:left;color:#b45309' }, '—', '—'] : [`近 ${n} 個交易日`, sfmt(dec[n].price_change_pct, 2) + '%', sfmt(dec[n].earnings_effect_pct, 2) + '%', sfmt(dec[n].valuation_multiple_effect_pct, 2) + '%']));
+      if (rows.length) k.body.append(table(['期間', '價格變化', '其中：盈餘變化', '其中：本益比（倍數）變化'], rows, true));
+      k.body.append(el('div', `隱含成長（r−盈餘殖利率）：要求報酬率 7%／8%／9% → ${Object.values((v.implied_growth || {}).by_required_return_pct || {}).map(x => x + '%').join('／')}（假設永續成長、全數配發，僅比較用）。${v.valuation_shrink_if_pe_returns_to ? `若本益比回到歷史 25 百分位／中位數（盈餘不變）：${v.valuation_shrink_if_pe_returns_to['25百分位']}%／${v.valuation_shrink_if_pe_returns_to['中位數']}%。` : ''}回到60日高需上漲 ${v.repair_to_60d_high && v.repair_to_60d_high.price_gain_needed_pct}%。${v.equity_risk_premium_proxy_pct != null ? `風險溢酬粗略代理（盈餘殖利率−美10年期）：${v.equity_risk_premium_proxy_pct}%。` : ''}`, 'font-size:12px;margin-top:4px'));
+      k.body.append(el('div', v.percentile_note || '', 'font-size:11px;color:#b45309'));
+    }
+    if (vv) {
+      k.body.append(h4('AI 估值分析：漲跌來自哪裡', '#6366f1'));
+      k.body.append(table(['成因', '判斷', '依據類型'], Object.entries(vv.drivers || {}).map(([n, x]) => [n, { t: x.assessment + (x.evidence ? `（${x.evidence}）` : ''), css: 'text-align:left' }, x.data_status])));
+      [['隱含成長', vv.implied_growth_note], ['市場預期與實際落差', vv.expectation_gap_note], ['估值收縮風險', vv.shrink_note], ['估值修復條件', vv.repair_conditions_note], ['未來預期是否轉弱', vv.future_expectation_check], ['景氣循環股', vv.cyclicals_note]].forEach(([a, b]) => { if (b) k.body.append(row(a, b, '#475569')); });
+    }
+    return k;
+  }
+
+  function reboundCard(ins, DP) {
+    const r = DP && DP.rebound; if (!r) return null; const k = card('九、反彈品質與反轉確認', r.active ? `今日反彈 ${sfmt(r.today_return_pct, 2)}%（前5日曾回落 ${r.drawdown_before_pct}%）` : '今日未符合反彈觸發');
+    if (!r.active) { k.body.append(el('div', r.reason || '', 'color:#64748b')); return k; }
+    const pc = r.primary_class || {}, rv = ins.rebound_view || {};
+    k.body.append(el('div', `程式分類：${pc.code} ${pc.name}${rv.primary_class && rv.primary_class !== pc.code ? `｜AI 另判：${rv.primary_class}（${(rv.class_override || {}).reason || ''}）` : ''}`, 'font-size:14px;font-weight:900'), el('div', r.rule_note, 'font-size:11px;color:#b45309'));
+    const col = { '符合': RED, '不符合': GREEN };
+    k.body.append(table(['#', '檢查項目', '結果', '數字'], r.checks.map(x => [String(x.id), { t: x.check, css: 'text-align:left' }, { t: x.result, css: `color:${col[x.result] || '#64748b'};font-weight:800` }, { t: x.value, css: 'text-align:left;font-size:11px' }])));
+    k.body.append(el('div', `適用 ${r.score.applicable} 項、符合 ${r.score.passed} 項、資料不足或待 AI 查證 ${r.score.unknown_or_ai} 項。${r.score.note}`, 'font-size:11px;color:#64748b'));
+    k.body.append(h4('七類反彈的支持與反對證據', '#475569'), table(['分類', '支持', '反對', '可判定'], Object.entries(r.classes).map(([c, x]) => [`${c} ${x.name}`, { t: (x.supporting || []).join('；') || '—', css: 'text-align:left;font-size:11px' }, { t: (x.against || []).join('；') || '—', css: 'text-align:left;font-size:11px' }, x.eligible ? '是' : '否（未達門檻）'])));
+    if (rv.original_risk_check) k.body.append(row('原始利空是否解除', `${rv.original_risk_check.status}｜${rv.original_risk_check.evidence}`, RSCOL[rv.original_risk_check.status] || '#64748b'));
+    if ((rv.supporting || []).length) k.body.append(h4('AI 整理：支持證據', RED), list(rv.supporting)); if ((rv.against || []).length) k.body.append(h4('AI 整理：反對證據', GREEN), list(rv.against));
+    return k;
+  }
+
+  function timelineCard(ins, DP) {
+    const tl = ins.timeline, cal = DP && DP.calendar; if (!tl && !cal) return null; const k = card('十、未來事件與風險時間軸', '1、3、5、10、20 個交易日與 30、60、90 天');
+    const lh = cal && cal.long_holiday_within_10_trading_days;
+    if (lh) { const ha = ins.holiday_analysis || {}; const b = el('div', '', 'background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:8px 12px;margin-bottom:10px'); b.append(el('div', `連續休市提醒：${lh.closed_range[0]}～${lh.closed_range[1]}（${lh.closed_days} 天）；最後交易日 ${lh.last_trading_day_before}，復市日 ${lh.first_trading_day_after}`, 'font-weight:900;color:#991b1b')); [['休市期間外部事件', ha.external_events], ['海外市場交易', ha.overseas_markets], ['復市跳空風險', ha.gap_risk], ['長假前準備', ha.preparation]].forEach(([a, c]) => { if (c) b.append(row(a, c, '#991b1b')); }); k.body.append(b); }
+    (tl || []).forEach(h => {
+      k.body.append(h4(h.horizon, '#0ea5e9'));
+      if ((h.events || []).length) k.body.append(table(['日期', '事件', '確認程度', '方向', '影響產業', '市場預期', '預期落差', '解除條件', '下次查核'], h.events.map(e => [e.date, { t: e.name, css: 'text-align:left;font-weight:700' }, e.confidence, e.direction, { t: e.sectors, css: 'text-align:left' }, { t: e.market_expectation, css: 'text-align:left' }, { t: e.expectation_gap, css: 'text-align:left' }, { t: e.resolve_condition, css: 'text-align:left' }, e.next_check])));
+      else k.body.append(el('div', h.none_note || '', 'color:#64748b;font-size:12px'));
+    });
+    if (!tl && cal) k.body.append(table(['日期', '事件', '確認程度'], (cal.events || []).slice(0, 25).map(e => [e.date, { t: e.name, css: 'text-align:left' }, { t: e.confidence, css: 'text-align:left' }])));
+    if (cal) k.body.append(el('div', cal.note, 'font-size:11px;color:#b45309;margin-top:6px'));
+    return k;
+  }
+
   const SBCOL = { '已驗證': '#16a34a', '未驗證': '#ca8a04', '低於基準': '#dc2626', '無訊號樣本': '#64748b' };
   function signalBacktest(SB) {
     if (!SB || !SB.signals) return null;
@@ -263,11 +354,11 @@
     const banner = [...panel.children].find(x => x.style && x.style.background && x.style.background.includes('linear-gradient')); if (!banner) return;
     busy = true;
     try {
-      const [M, F, S, SB, R] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json'), get('market-regime.json')]);
+      const [M, F, S, SB, R, DP, REGR] = await Promise.all([get('market-analysis.json'), get('market-facts.json'), get('analysis-history/scoreboard.json'), get('signal-backtest.json'), get('market-regime.json'), get('market-depth.json'), get('analysis-history/risk_register.json')]);
       if (panel.querySelector('#insight-root') || !banner.isConnected) return;
       const root = el('div'); root.id = 'insight-root'; const ins = M && M.insight;
       if (!ins) { busy = false; return; }
-      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), regimeCard(R), signalBacktest(SB), backtest(F));
+      kids(root, statusStrip(ins, M.data_date && String(M.data_date).slice(0, 10)), block1(ins), block2(ins, F), block3(ins), block4(ins), block5(ins), block6(ins, S), riskCard(ins, REGR), depthCard(ins, DP), reboundCard(ins, DP), timelineCard(ins, DP), regimeCard(R), signalBacktest(SB), backtest(F));
       if (F) root.append(el('div', `事實資料更新：${F.generated_at}（涵蓋 ${F.facts_days} 個交易日）。數字由程式從證交所、櫃買、期交所官方資料計算；國際市場為 Yahoo（非官方）；null／「—」＝尚未公布或查不到，不估算。以上僅描述數據與推論，不是投資建議。`, 'font-size:11px;color:#94a3b8;margin:-6px 2px 16px;line-height:1.6'));
       banner.after(root);
     } catch (e) { console.error('分析區塊載入失敗', e); } finally { busy = false; }

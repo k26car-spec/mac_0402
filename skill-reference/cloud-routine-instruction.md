@@ -12,6 +12,7 @@ a. git fetch origin，然後 git checkout -b sync-<隨便取名> origin/main。�
 b. 執行 python3 tools/market_facts.py daily （約2~4分鐘；會下載今天的官方資料，更新 docs/market-facts.json 與 docs/analysis-history/ 內的 facts、closes_70d.json、global_series.json、taiex_ohlc.json）。若輸出列出缺漏（官方尚未公布），等3分鐘再跑一次，最多跑2次，仍缺就在對應處寫「待公布」，不可估算。
 b2. 執行 python3 tools/signal_backtest.py run（約5秒；用歷史事實檔重算「預警有效性與組合訊號回測」，輸出 docs/signal-backtest.json）。必須完整讀它的 today、market_base 與 signals（每個訊號的 status、status_reason、can_escalate_alone、per_horizon）。若輸出「回測未執行」，視為預警有效性資料不足，信心不得為「高」，並在 verification_note 說明。
 b2b. 執行 python3 tools/market_regime.py run（約5秒；輸出 docs/market-regime.json）。這是網站與本機共用的「唯一燈號判斷標準」：五種狀態（強勢多頭／多頭震盪／方向不明／趨勢轉弱／空頭確認）由程式用價格與成交金額的客觀規則算出，並附上續抱、加碼、減碼、退出、重新進場的具體價位與量能條件、高檔反轉預警級別與獲利保護階梯。必須完整讀 state、criteria_text、levels、volume、conditions、top_reversal、top_eval、state_stats、reversal_cases。你不得自訂另一套燈號標準。
+b2d. 執行 python3 tools/market_depth.py daily（約30秒；收集今天的個股資料、重建 docs/market-depth.json）。這是 V2.0 第19～22項的數字層：指數還原（台積電／前5／前10大權值股貢獻點數、其餘貢獻、櫃買、等權重、中位數、漲跌平家數、站上月季線比例、創新高低家數、市場結構分類）、估值（市值加權本益比／淨值比／殖利率、歷史百分位、漲跌成因拆解、隱含成長）、反彈品質12項檢查與A~G分類、未來1/3/5/10/20個交易日與30/60/90天的程式日曆（官方休市表、結算日、法定期限、規律推算事件）、major_event_required（大幅波動時必須提供事件情境與供應鏈分析）、data_gaps。必須完整讀。資料缺漏（data_gaps）要在 risk_basis.data_gaps 與相關欄位寫「資料不足」，不可自行推算。
 b2c. 【先覆盤再分析】在寫任何今日分析之前，先完成昨日判斷的覆盤：執行 python3 tools/analysis_history.py review --date <今天>，讀 docs/analysis-history/reviews/<今天>.json，並寫好 insight.review 的檢討（哪些對、哪些錯、錯因在資料／假設／方法、預警是過早還是過晚、哪些訊號被忽略）。這份檢討要影響今天的判斷：若昨天某類預警誤報，今天引用同類預警要降低措辭強度並說明。
 b3. 國際市場列（market-facts.json 的 global.rows）若標示 stale=true，代表該市場最後一根日K落後於預期交易日（資料來源缺漏或休市），不可當成最新值引用；要改用 WebSearch 找該市場「收盤」數字並標來源，查不到就寫資料不足。絕不可把盤中即時價當收盤價。
 c. 完整讀 docs/market-facts.json；若存在也讀 docs/analysis-history/scoreboard.json 與最近一份 docs/analysis-history/predictions/*.json（昨日的判斷）。
@@ -94,6 +95,23 @@ schema（先讀repo裡現有檔當範例，完整欄位以現有檔為準），�
 【八層領先思考（每天都要做）】1.今天發生什麼？2.為什麼發生？3.這會影響誰的收入、成本與獲利？4.市場已反映多少？5.接下來最可能的連鎖反應？6.哪些領先指標可以提前驗證？7.如果市場與我判斷不同，我可能遺漏什麼？8.判斷錯誤時如何控制損失、保護既有獲利？
 並且每天主動找矛盾：利多為何不漲？利空為何不跌？外資買超為何下跌？大盤創高為何多數股票下跌？（→ contradictions，最多5項，沒有就空陣列）。在趨勢仍向上但內部結構開始惡化時就要提出早期風險提醒，並區分「預警」與「確認」。
 
+═══ V2.0 進階分析機制（第16～22項；程式會檢查，不合格不能發布）═══
+共通鐵則：(1) 數字一律引用 docs/market-depth.json，不得自行推算；(2) 所有分類都是規則描述、未經回測與樣本外驗證，不得單獨提升正式風險警報等級；(3) 資料不足必須寫「資料不足」並降低判斷信心，不得以缺少資料代表沒有風險；(4) 納入每日預測存檔與覆盤（見下面 predictions 新增 tag）。
+
+【第16項 風險解除與風險延後】欄位 insight.risk_tracking[]：每項 {id(英數小寫), title, original_risk(當初造成下跌的核心原因), status(風險解除／風險緩和／風險延後／風險惡化／尚待確認), evidence(含數字), next_check(下一個風險驗證日，必須是今天之後), answers:{original_resolved(原始利空是否已正式解除 true/false), delayed_only(是否只是延後發生), impact_reduced(影響程度是否實際下降), new_risk(是否有新風險取代，沒有填 null), sentiment_overreaction(市場是否因短期情緒過度反應，文字)}, resolve_condition(程式可驗證的解除條件 {metric,op,value,verify_on} 或 null)}。規則：①今天市場上漲≥1% 或有反彈（market-depth.json 的 rebound.active），或狀態為風險解除／緩和時，answers 五項都必須回答；②要標「風險解除」，必須附 resolve_condition 且程式驗證為成立，否則一律不得解除（可改標風險緩和、延後或尚待確認）；③風險追蹤清單（docs/analysis-history/risk_register.json）裡昨天未解除的項目，今天必須全部出現在 risk_tracking，不可默默移除；④沒有風險時 risk_tracking 給空陣列並填 insight.no_risk_note（但 major_event_required.required 為 true 時不可為空）；⑤resolve_condition 與 next_check 會自動納入覆盤與計分板（tag=risk）。
+
+【第17項 重大事件情境推演】欄位 insight.event_scenarios[]：每項 {event, decision_maker, stage(政策目前階段), deadline(重要時間期限), source_type(正式法規／政策提案／政治人物發言／市場推測，四選一), source(來源名稱＋日期＋網址；正式法規與政策提案必須附官方文件網址), timeline[≥2筆 {date,item}], scenarios[≥2個 {name, condition, next_step, direct_affected[], indirect_affected[], priced_in, verify}]}。必須用 WebSearch/WebFetch 查官方文件與事件時間線；來源是政治人物發言或市場推測時，不得出現「已確定／已生效／已通過」等字樣；找不到官方文件就不能標為正式法規。market-depth.json 的 major_event_required.required 為 true 時至少一項；沒有重大事件填 insight.no_event_note。
+
+【第18項 供應鏈風險傳導】欄位 insight.supply_chain[]：每項 {event, first_hit[], cost_bearer[], pass_through, switch_possible, order_delay_risk, capacity_reallocation, final_impact(最終對營收、毛利率或估值的影響), direct[], indirect[], substitute_beneficiaries[], potential_victims[], first_fallers_vs_most_damaged:{first_fallers[], most_damaged[], match(true/false), note}}。必須檢查「市場最先下跌的股票是否真的是基本面受損最大的企業」，不一致就明說。查不到的欄位寫「資料不足」。
+
+【第19項 市場估值提前反應】欄位 insight.valuation_view：{drivers:{企業獲利變化, 未來成長預期變化, 估值倍數變化, 市場流動性變化, 風險溢酬變化, 短期情緒與籌碼變化 各為 {assessment, evidence, data_status(程式數字／AI查證／資料不足)}}, implied_growth_note, expectation_gap_note(市場預期與實際獲利差距，查不到就寫資料不足), shrink_note(估值收縮可能造成的跌幅), repair_conditions_note(估值修復所需條件), future_expectation_check(即使營收獲利尚未下降，未來預期是否已轉弱), cyclicals_note(景氣循環股改看正常化獲利、股價淨值比與產業供需)}。加權本益比、淨值比、殖利率、百分位、拆解、隱含成長全部引用 market-depth.json 的 valuation；歷史樣本不足時不得自行寫百分位數字。
+
+【第20項 指數還原與市場廣度】欄位 insight.breadth_view：{classification(必須等於 market-depth.json 的 index_decomposition.classification.primary；要不同填 classification_override:{reason:含數字}), reconcile(說明廣度分類與你的主要敘事是否一致、矛盾處怎麼解釋)}。引用台積電／前五／前十大貢獻點數與其餘貢獻；指數近平盤（near_flat）不得使用貢獻占比；貢獻資料缺（contribution_error）不得自行推算。
+
+【第21項 反彈品質與反轉確認】market-depth.json 的 rebound.active 為 true 時，必須填 insight.rebound_view：{primary_class(A~G，必須等於程式的 primary_class.code；要不同填 class_override:{reason含數字}，C 類消息面反彈需附新聞佐證與日期), original_risk_check:{status(五類風險狀態), evidence(含數字，第10項原始利空是否解除)}, supporting[], against[]}，並在 predictions 至少放一筆 tag=rebound 的可驗證預測（例如「5日內最低價不跌破反彈起漲點」）。F／G 類有程式門檻（eligible=false 不得採用）；單日上漲不得認定趨勢反轉；推測中的資金動機不得寫成事實。
+
+【第22項 未來事件與風險時間軸】欄位 insight.timeline[]：必須涵蓋八個 horizon（「1個交易日」「3個交易日」「5個交易日」「10個交易日」「20個交易日」「30天」「60天」「90天」），每項 {horizon, events[], none_note}；events 每筆 {date, name, confidence(確認程度), direction(影響方向), sectors(影響產業), market_expectation(市場目前預期), expectation_gap(可能出現的預期落差), resolve_condition(風險解除條件), next_check(下一次查核時間)}。events 為空時 none_note 要寫已查過哪些來源。market-depth.json 的 calendar 已列出日期可確定的事件（官方休市日、結算日、月營收與財報法定期限、MSCI/FTSE 與央行的規律推算日），其中「連續假期、ETF／指數調整、央行利率決策、年底效應、每月第三個週三結算」必須列入（程式會檢查日期）；你要再用 WebSearch/WebFetch 補上政策生效日、關稅談判期限、晶片出口管制期限、FOMC 與重要經濟數據、企業法說會、月營收與財報、產業報價等事件，標示來源與確認程度；標「規律推算，需查證」的日期要去查官方公告後更新確認程度。若 calendar.long_holiday_within_10_trading_days 不是 null（未來10個交易日內有連續休市），必須填 insight.holiday_analysis:{external_events(休市期間可能的外部事件), overseas_markets(海外市場交易情況), gap_risk(復市跳空風險), preparation(長假前準備)}。未來5個交易日內有重要事件時，predictions 至少一筆 tag=event。
+
 ═══ insight 欄位規格（每次都要填；程式會自動檢查，不合格就不能發布）═══
 先讀 tests/market_fixtures/market_with_insight.json 當格式範例（內容必須用今天的資料重寫，不可照抄）。所有文字純文字、不要HTML，每個字串都要簡短（程式有字數上限）。
 - insight.version=1，as_of="YYYY-MM-DD"（今天）
@@ -108,21 +126,22 @@ schema（先讀repo裡現有檔當範例，完整欄位以現有檔為準），�
 - unpriced_risks[]：每項 {risk, evidence(要含數字), stage("預警"或"確認"), trigger}，最多5項
 - scenarios：{bull:{condition,zone,turning_point}, base:{...}, bear:{...}}
 - devil：{opposite_case, market_may_miss, if_down_10pct, if_big_up_missed, flip_evidence}
-- predictions[3~8筆]：見下
+- risk_tracking[]、event_scenarios[]、supply_chain[]、valuation_view、breadth_view、rebound_view（反彈日必填）、timeline[]、holiday_analysis（長假前必填）、no_risk_note／no_event_note：見上面 V2.0 各項
+- predictions[3~12筆]：見下
 - tomorrow_watch：剛好3項 {indicator, threshold, meaning}（明天最重要的三項驗證指標）
 - review：見下
 
 ═══ 預測與覆盤流程（必做，順序不可顛倒）═══
 1. 昨日判斷驗證：在 market_facts daily 之後，執行 python3 tools/analysis_history.py review --date <今天YYYY-MM-DD>。程式會用事實檔判定所有到期的預測並寫入 docs/analysis-history/reviews/<今天>.json。你不得修改該檔、也不得自行改判。
 2. 填 insight.review：若 docs/analysis-history/predictions/ 還沒有任何歷史預測檔（第一次執行），review 填 null。否則填 {reviewed_on:"<今天>", items:[{prediction_id,result,detail}（必須與 reviews/<今天>.json 的 items 逐筆一致，沒有到期項目就空陣列）], commentary:{right[],wrong[],ignored_signals[], timing, error_source, improve}}（有到期項目時 commentary 必填）。檢討要誠實：哪些預測對、哪些錯、錯在資料／假設／分析方法哪一個、預警是過早還是過晚、哪些訊號被忽略、未來怎麼改善。
-3. 寫今天的 predictions（3～8筆，必須涵蓋 horizon 1d、5d、20d，必要時60d）。每筆格式：{id:"YYYYMMDD-NN", horizon:"1d|5d|20d|60d", tag:"warning|direction|flow|level", statement(白話一句), basis(要引用數字證據), counter_evidence(主要反方證據), metric, op, value(數字), verify_on("YYYY-MM-DD"，必須是今天之後的平日，且是已經過了horizon天數的交易日), fail_condition}。metric 只能是：taiex_close（驗證日收盤）、taiex_return_pct（預測日收盤到驗證日收盤報酬%）、taiex_low_min（期間最低價）、taiex_high_max（期間最高價）、foreign_flow_sum／trust_flow_sum／total_flow_sum（期間買賣超合計，億元）、tx_foreign_oi（驗證日台指期外資淨未平倉口數）、margin_balance（驗證日融資餘額，億元）、margin_change_sum（期間融資變動合計）、turnover（驗證日成交金額，億元）；op 只能是 gt／ge／lt／le。tag=warning 的意思是「預測不利事件會發生」（例如 5日內最低價跌破某支撐：metric=taiex_low_min, op=lt），事件發生＝預警命中，沒發生＝誤報；其餘類型是你判斷的方向或條件。預測要寫會被驗證的具體條件，不要寫模糊話；禁止假精確機率。
+3. 寫今天的 predictions（3～12筆，必須涵蓋 horizon 1d、5d、20d，必要時60d）。每筆格式：{id:"YYYYMMDD-NN", horizon:"1d|5d|20d|60d", tag:"warning|direction|flow|level|risk|rebound|event|valuation", statement(白話一句), basis(要引用數字證據), counter_evidence(主要反方證據), metric, op, value(數字), verify_on("YYYY-MM-DD"，必須是今天之後的平日，且是已經過了horizon天數的交易日), fail_condition}。metric 只能是：taiex_close（驗證日收盤）、taiex_return_pct（預測日收盤到驗證日收盤報酬%）、taiex_low_min（期間最低價）、taiex_high_max（期間最高價）、foreign_flow_sum／trust_flow_sum／total_flow_sum（期間買賣超合計，億元）、tx_foreign_oi（驗證日台指期外資淨未平倉口數）、margin_balance（驗證日融資餘額，億元）、margin_change_sum（期間融資變動合計）、turnover（驗證日成交金額，億元）；op 只能是 gt／ge／lt／le。tag=warning 的意思是「預測不利事件會發生」（例如 5日內最低價跌破某支撐：metric=taiex_low_min, op=lt），事件發生＝預警命中，沒發生＝誤報；其餘類型是你判斷的方向或條件。預測要寫會被驗證的具體條件，不要寫模糊話；禁止假精確機率。
 4. 若 docs/analysis-history/predictions/<今天>.json 已存在（同一天重跑），insight.predictions 與 insight.tomorrow_watch 必須原樣照抄該檔內容，不得改動（程式會檢查）。
 
 ═══ 第六步：發布前自我檢查，硬性規定 ═══
 (a)加權指數收盤日期是今天、(b)verification_note區分已核實/待核實、(c)risk_level有合理理由且與 insight.status 一致或已說明、(d)JSON能被json.load()解析、(e)today_judgement是白話文、(f)generated_at/data_date不過長、(g)index_snapshot每項有date且沒拿錯標日期數字、(h)黑K/回檔條件有觸發時有實際走模組檢查順序、(i)index_history/institutional_net/volume_history三個欄位都有填寫且數字與tracking表一致、(j)daily_changes有填寫、date是今天、非null的數字都來自對應日期的官方資料、(k)ohlcv有120列、日期不重複且升序、最後一列是今天、收盤與成交值和tracking表一致、(l)執行 python3 tools/analysis_history.py validate --date <今天> --market market-analysis.json 必須輸出「自檢通過」（不通過就依訊息修正後重跑，直到通過）、(m)docs/market-facts.json 的 facts_range 最後一天是今天（官方資料尚未公布造成的缺漏除外，要在 verification_note 說明）。任何一項過不了就不發布，保留現有版本，在最終回覆說明卡在哪一項。
 
 ═══ 第七步：允許修改的檔案 ═══
-只能動：market-analysis.json、docs/market-analysis.json（兩份內容完全一致）、docs/market-facts.json、docs/signal-backtest.json、docs/market-regime.json、docs/analysis-history/ 底下的檔案（facts/、closes_70d.json、global_series.json、taiex_ohlc.json、insights/、predictions/、reviews/、scoreboard.json）。
+只能動：market-analysis.json、docs/market-analysis.json（兩份內容完全一致）、docs/market-facts.json、docs/signal-backtest.json、docs/market-regime.json、docs/market-depth.json、docs/analysis-history/ 底下的檔案（depth/、risk_register.json、holidays.json、facts/、closes_70d.json、global_series.json、taiex_ohlc.json、insights/、predictions/、reviews/、scoreboard.json）。
 絕對禁止修改或刪除 docs/analysis-history/predictions/、reviews/、insights/ 裡「已存在」的檔案（只能新增今天的）。不要碰其他任何檔案（包括 index.html、docs/insight.js、tools/、tests/）。
 
 ═══ 第八步：存檔、commit並push ═══
@@ -136,4 +155,4 @@ schema（先讀repo裡現有檔當範例，完整欄位以現有檔為準），�
 若因為「今天非交易日/資料尚未發布」而略過，不算問題，不用特別報告。
 
 ═══ 最終回覆 ═══
-簡短總結：今天有沒有發布新版、risk_level與 insight.status 各是什麼、有沒有欄位卡在「待公布」、有沒有觸發黑K/回檔模組、原有圖表欄位與daily_changes、ohlcv有沒有填寫、今天預測存了幾筆、昨日覆盤結果（成立/不成立/資料缺各幾筆）、validate是否通過、程式燈號與 insight.status 是否一致（有無 status_override）、高檔反轉預警級別、今天啟動了哪些預警訊號與各自狀態（已驗證／未驗證／低於基準）、近20/60/120/250日計分板（樣本不足就說不足）、有沒有用預警規則升級風險、資料不足項目、commit hash是什麼。
+簡短總結：今天有沒有發布新版、V2.0：風險追蹤清單未解除項目數與今日狀態變化、有無重大事件情境與供應鏈分析、市場結構分類與估值概況、反彈品質分類（若有）、未來事件時間軸重點與長假提醒、risk_level與 insight.status 各是什麼、有沒有欄位卡在「待公布」、有沒有觸發黑K/回檔模組、原有圖表欄位與daily_changes、ohlcv有沒有填寫、今天預測存了幾筆、昨日覆盤結果（成立/不成立/資料缺各幾筆）、validate是否通過、程式燈號與 insight.status 是否一致（有無 status_override）、高檔反轉預警級別、今天啟動了哪些預警訊號與各自狀態（已驗證／未驗證／低於基準）、近20/60/120/250日計分板（樣本不足就說不足）、有沒有用預警規則升級風險、資料不足項目、commit hash是什麼。

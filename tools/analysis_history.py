@@ -17,6 +17,8 @@ HIST = REPO / 'docs' / 'analysis-history'
 PRED, REV, FACTS, INS = HIST / 'predictions', HIST / 'reviews', HIST / 'facts', HIST / 'insights'
 SIGBT = REPO / 'docs' / 'signal-backtest.json'
 REGIME = REPO / 'docs' / 'market-regime.json'
+DEPTH_JSON = REPO / 'docs' / 'market-depth.json'
+REGISTER = HIST / 'risk_register.json'
 STATUS = {'red': '強勢多頭', 'orange': '多頭震盪', 'yellow': '趨勢轉弱', 'green': '空頭確認', 'white': '方向不明'}
 ACTION = {'red': '續抱、觀察加碼機會', 'orange': '續抱、提高警覺', 'yellow': '保護獲利、評估減碼', 'green': '降低曝險、評估退出', 'white': '等待確認'}
 METRICS = {'taiex_close': '驗證日加權指數收盤', 'taiex_return_pct': '預測日收盤到驗證日收盤的報酬率(%)', 'taiex_low_min': '期間最低價', 'taiex_high_max': '期間最高價',
@@ -24,7 +26,7 @@ METRICS = {'taiex_close': '驗證日加權指數收盤', 'taiex_return_pct': '�
            'tx_foreign_oi': '驗證日台指期外資淨未平倉(口)', 'margin_balance': '驗證日融資餘額(億)', 'margin_change_sum': '期間融資餘額變動合計(億)', 'turnover': '驗證日成交金額(億)'}
 OPS = {'gt': lambda a, b: a > b, 'ge': lambda a, b: a >= b, 'lt': lambda a, b: a < b, 'le': lambda a, b: a <= b}
 OPSYM = {'gt': '>', 'ge': '≥', 'lt': '<', 'le': '≤'}
-HORIZONS = ('1d', '5d', '20d', '60d'); TAGS = ('warning', 'direction', 'flow', 'level')
+HORIZONS = ('1d', '5d', '20d', '60d'); TAGS = ('warning', 'direction', 'flow', 'level', 'risk', 'rebound', 'event', 'valuation')
 
 
 def rj(p, d=None): return json.loads(p.read_text()) if p.exists() else d
@@ -69,7 +71,7 @@ def all_predictions():
     for p in sorted(PRED.glob('*.json')):
         j = rj(p)
         for x in j['predictions']: out.append({**x, 'made_on': j['date']})
-    return out
+    return out + register_predictions()
 
 
 def reviewed_ids():
@@ -101,6 +103,7 @@ def cmd_save(date, market):
     snap = INS / f'{date}.json'
     if not snap.exists():   # 每日完整分析內容存檔（只新增，不改寫）
         wj(snap, {'date': date, 'generated_at': m.get('generated_at'), 'risk_level': m.get('risk_level'), 'taiex': (m.get('index_snapshot') or {}).get('taiex'), 'insight': ins})
+    cmd_register_update(date, market)
     p = PRED / f'{date}.json'
     if p.exists():
         old = rj(p); same = all(old.get(k) == body.get(k) for k in ('predictions', 'tomorrow_watch', 'status'))
@@ -267,8 +270,172 @@ def regime_checks(ins, st, market):
     return P
 
 
+RISK_STATUS = ('風險解除', '風險緩和', '風險延後', '風險惡化', '尚待確認')
+SOURCE_TYPES = ('正式法規', '政策提案', '政治人物發言', '市場推測')
+HORIZON_LABELS = ('1個交易日', '3個交易日', '5個交易日', '10個交易日', '20個交易日', '30天', '60天', '90天')
+DRIVERS = ('企業獲利變化', '未來成長預期變化', '估值倍數變化', '市場流動性變化', '風險溢酬變化', '短期情緒與籌碼變化')
+CERTAIN_WORDS = re.compile(r'已確定|已生效|正式生效|正式通過|已通過|確定實施')
+MUST_LIST_CATEGORIES = ('連續假期', 'ETF／指數調整', '央行利率決策', '年底效應')
+
+
+def register():
+    return rj(REGISTER, {'items': []})
+
+
+def register_predictions():
+    """風險追蹤清單裡有「可由程式驗證的解除條件」的項目，視同每日預測，納入自動覆盤與計分板。"""
+    out = []
+    for it in register().get('items', []):
+        for n, c in enumerate(it.get('conditions', [])):
+            out.append({'id': f'RISK-{it["id"]}-{n + 1}', 'made_on': c['made_on'], 'verify_on': c['verify_on'], 'tag': 'risk', 'horizon': c.get('horizon', '5d'), 'metric': c['metric'], 'op': c['op'], 'value': c['value'],
+                        'statement': f'風險「{it["title"]}」解除條件：{METRICS.get(c["metric"], c["metric"])} {OPSYM[c["op"]]} {c["value"]:,}'})
+    return out
+
+
+def cmd_register_update(date, market):
+    """存檔時把今天的 risk_tracking 併入風險追蹤清單（只增不改：每項保留完整狀態歷史）。"""
+    m = rj(Path(market)); ins = m.get('insight') or {}; reg = register(); items = {x['id']: x for x in reg['items']}
+    for r in ins.get('risk_tracking') or []:
+        it = items.get(r['id'])
+        entry = {'date': date, 'status': r['status'], 'evidence': r.get('evidence'), 'next_check': r.get('next_check'), 'answers': r.get('answers')}
+        if it is None:
+            it = {'id': r['id'], 'title': r['title'], 'category': r.get('category'), 'original_risk': r.get('original_risk'), 'opened_on': date, 'history': [], 'conditions': []}
+            reg['items'].append(it); items[r['id']] = it
+        if not any(h['date'] == date for h in it['history']): it['history'].append(entry)
+        it['current_status'] = r['status']; it['next_check'] = r.get('next_check')
+        rc = r.get('resolve_condition')
+        if rc and not any(c['verify_on'] == rc['verify_on'] and c['metric'] == rc['metric'] and c['value'] == rc['value'] for c in it['conditions']):
+            it['conditions'].append({'made_on': date, 'metric': rc['metric'], 'op': rc['op'], 'value': rc['value'], 'verify_on': rc['verify_on'], 'horizon': rc.get('horizon', '5d')})
+    reg['updated_on'] = date; wj(REGISTER, reg)
+    print(f'風險追蹤清單已更新：共 {len(reg["items"])} 項，未解除 {sum(1 for x in reg["items"] if x.get("current_status") != "風險解除")} 項'); return reg
+
+
+def v2_checks(date, ins, market, F):
+    """V2.0 第16～22項：風險延後追蹤、事件情境、供應鏈傳導、估值、指數還原、反彈品質、事件時間軸。只在 docs/market-depth.json 存在時啟用。"""
+    P = []; add = P.append; dp = rj(DEPTH_JSON)
+    if not dp or 'index_decomposition' not in dp: return P
+    dec, rb, cal, mj = dp['index_decomposition'], dp.get('rebound') or {}, dp.get('calendar') or {}, dp.get('major_event_required') or {}
+    # ── 第16項 風險追蹤清單 ──
+    rt = ins.get('risk_tracking'); reg = register(); prev_open = [x for x in reg.get('items', []) if x.get('current_status') != '風險解除']
+    rebounding = (dec.get('taiex_return_pct') or 0) >= 1.0 or rb.get('active')
+    if not isinstance(rt, list): add('缺 risk_tracking（風險解除／延後追蹤清單；沒有風險時給空陣列並填 no_risk_note）')
+    else:
+        ids = set()
+        for r in rt:
+            if not isinstance(r, dict): add('risk_tracking 每項必須是物件'); continue
+            rid = r.get('id', ''); ids.add(rid)
+            if not (re.fullmatch(r'[a-z0-9_-]{2,40}', str(rid)) and nonempty(r.get('title'), 80) and nonempty(r.get('original_risk'), 160)): add(f'risk_tracking {rid}：需有英數 id、title、original_risk（當初造成下跌的核心原因）')
+            if r.get('status') not in RISK_STATUS: add(f'risk_tracking {rid}：status 必須是 {list(RISK_STATUS)}')
+            if not (nonempty(r.get('evidence'), 220) and has_num(r.get('evidence'))): add(f'risk_tracking {rid}：evidence 需含數字')
+            try:
+                if dt.date.fromisoformat(r.get('next_check', '')) <= dt.date.fromisoformat(date) and r.get('status') != '風險解除': add(f'risk_tracking {rid}：next_check 必須是 {date} 之後的日期（下一個風險驗證日）')
+            except ValueError: add(f'risk_tracking {rid}：next_check 日期格式錯誤')
+            a = r.get('answers') or {}
+            qs = ('original_resolved', 'delayed_only', 'impact_reduced', 'new_risk', 'sentiment_overreaction')
+            if rebounding or r.get('status') in ('風險解除', '風險緩和'):
+                for q in qs:
+                    if (q not in a) or (a.get(q) in (None, '') and q != 'new_risk'): add(f'risk_tracking {rid}：市場反彈或標示解除／緩和時，answers.{q} 必須回答（對應六問：原始利空是否解除／是否只是延後／影響是否下降／是否有新風險取代／是否情緒過度反應；第六問下一個驗證日為 next_check）')
+            rc = r.get('resolve_condition')
+            if r.get('status') == '風險解除':
+                if not (isinstance(rc, dict) and rc.get('metric') in METRICS and rc.get('op') in OPS and isinstance(rc.get('value'), (int, float)) and rc.get('verify_on')): add(f'risk_tracking {rid}：標「風險解除」必須附程式可驗證的 resolve_condition（metric／op／value／verify_on），沒有充分證據前不得自行解除風險')
+                else:
+                    opened = next((x['opened_on'] for x in reg.get('items', []) if x['id'] == rid), date)
+                    res, actual, det = evaluate({**rc, 'verify_on': min(rc['verify_on'], date)}, opened if opened < date else sorted(F)[-2] if len(F) > 1 else date, F)
+                    if res != '成立': add(f'risk_tracking {rid}：標「風險解除」但解除條件經程式驗證為「{res}」（{det}）；充分證據未成立前不得解除，請改為風險緩和／延後／尚待確認')
+            elif rc is not None and not (isinstance(rc, dict) and rc.get('metric') in METRICS and rc.get('op') in OPS and isinstance(rc.get('value'), (int, float)) and rc.get('verify_on')): add(f'risk_tracking {rid}：resolve_condition 格式錯誤（需 metric／op／value／verify_on 或 null）')
+        for x in prev_open:
+            if x['id'] not in ids: add(f'風險追蹤清單的未解除項目「{x["title"]}」（{x["id"]}）今天沒有出現在 risk_tracking，不可默默移除；請更新狀態與證據')
+        if not rt and not prev_open and not nonempty(ins.get('no_risk_note'), 200): add('risk_tracking 為空時必須填 no_risk_note 說明今天為何沒有需要追蹤的重大風險')
+        if not rt and mj.get('required'): add('今天程式偵測到大幅波動（' + '；'.join(mj.get('reasons', [])) + '），risk_tracking 不可為空')
+    # ── 第17、18項 事件情境與供應鏈 ──
+    es, sc = ins.get('event_scenarios'), ins.get('supply_chain')
+    if not isinstance(es, list) or not isinstance(sc, list): add('缺 event_scenarios 或 supply_chain（沒有重大事件時給空陣列並填 no_event_note）')
+    else:
+        if mj.get('required') and (not es or not sc): add('程式偵測到大幅波動，event_scenarios 與 supply_chain 都必須至少一項：' + '；'.join(mj.get('reasons', [])))
+        if not es and not sc and not mj.get('required') and not nonempty(ins.get('no_event_note'), 200): add('沒有重大事件時必須填 no_event_note')
+        for e in es:
+            n = e.get('event', '?')
+            if not all(nonempty(e.get(k), 200) for k in ('event', 'decision_maker', 'stage', 'deadline')): add(f'event_scenarios「{n}」：需有 event／decision_maker／stage／deadline（政策目前階段與重要期限）')
+            st = e.get('source_type')
+            if st not in SOURCE_TYPES: add(f'event_scenarios「{n}」：source_type 必須是 {list(SOURCE_TYPES)}（區分正式法規、政策提案、政治人物發言、市場推測）')
+            src = str(e.get('source', ''))
+            if st in ('正式法規', '政策提案') and not (src.startswith('http') or 'http' in src): add(f'event_scenarios「{n}」：{st} 必須附官方文件網址與日期（source）；查不到官方文件就不得標為{st}')
+            if not nonempty(e.get('source'), 300): add(f'event_scenarios「{n}」：source 必填（來源名稱、日期、網址）')
+            if st in ('政治人物發言', '市場推測') and CERTAIN_WORDS.search(json.dumps(e, ensure_ascii=False)): add(f'event_scenarios「{n}」：來源是{st}，內容卻出現「已確定／已生效／已通過」等字樣；媒體推論或發言不得寫成已確定政策')
+            tl = e.get('timeline')
+            if not (isinstance(tl, list) and len(tl) >= 2 and all(isinstance(x, dict) and nonempty(x.get('date'), 40) and nonempty(x.get('item'), 160) for x in tl)): add(f'event_scenarios「{n}」：timeline 至少 2 筆（日期＋事件，依官方時間線）')
+            sn = e.get('scenarios')
+            if not (isinstance(sn, list) and len(sn) >= 2): add(f'event_scenarios「{n}」：scenarios 至少 2 個情境')
+            else:
+                for s in sn:
+                    need = ('name', 'condition', 'next_step', 'priced_in', 'verify')
+                    if not (isinstance(s, dict) and all(nonempty(s.get(k), 200) for k in need) and isinstance(s.get('direct_affected'), list) and isinstance(s.get('indirect_affected'), list) and s['direct_affected']): add(f'event_scenarios「{n}」每個情境需有 {list(need)}、direct_affected（直接受影響企業，非空）與 indirect_affected')
+        for s in sc:
+            n = s.get('event', '?')
+            keys = ('first_hit', 'cost_bearer', 'direct', 'indirect', 'substitute_beneficiaries', 'potential_victims')
+            if not (nonempty(s.get('event'), 200) and all(isinstance(s.get(k), list) for k in keys)): add(f'supply_chain「{n}」：需有 event 與清單 {list(keys)}（沒有就空陣列，並在 note 說明）')
+            for k in ('pass_through', 'switch_possible', 'order_delay_risk', 'capacity_reallocation', 'final_impact'):
+                if not nonempty(json.dumps(s.get(k), ensure_ascii=False) if s.get(k) not in (None, '') else '', 400): add(f'supply_chain「{n}」：缺 {k}（可否轉嫁成本／能否換客戶或供應商／訂單遞延取消風險／產能重分配／最終對營收、毛利率或估值的影響）')
+            fq = s.get('first_fallers_vs_most_damaged') or {}
+            if not (isinstance(fq.get('first_fallers'), list) and isinstance(fq.get('most_damaged'), list) and isinstance(fq.get('match'), bool) and nonempty(fq.get('note'), 300)): add(f'supply_chain「{n}」：必須檢查「市場最先下跌的股票是否真的是基本面受損最大的企業」（first_fallers_vs_most_damaged: first_fallers[]、most_damaged[]、match、note）')
+    # ── 第19項 估值 ──
+    vv = ins.get('valuation_view'); val = dp.get('valuation') or {}
+    if not isinstance(vv, dict): add('缺 valuation_view（市場估值提前反應分析）')
+    else:
+        dr = vv.get('drivers') or {}
+        for k in DRIVERS:
+            x = dr.get(k)
+            if not (isinstance(x, dict) and nonempty(x.get('assessment'), 200) and x.get('data_status') in ('程式數字', 'AI查證', '資料不足')): add(f'valuation_view.drivers.{k} 需有 assessment 與 data_status（程式數字／AI查證／資料不足）')
+            elif x['data_status'] != '資料不足' and not (has_num(x.get('evidence', '')) or x['data_status'] == 'AI查證'): add(f'valuation_view.drivers.{k}：宣稱有數字依據時 evidence 需含數字')
+        for k in ('implied_growth_note', 'expectation_gap_note', 'shrink_note', 'repair_conditions_note', 'future_expectation_check', 'cyclicals_note'):
+            if not nonempty(vv.get(k), 300): add(f'valuation_view.{k} 缺少（資料不足就明寫「資料不足」；不得自行推算未取得的數據）')
+        if val.get('pe') and str(val['pe']) not in json.dumps(vv, ensure_ascii=False) and f'{val["pe"]:.1f}' not in json.dumps(vv, ensure_ascii=False): add(f'valuation_view 應引用程式算出的加權本益比 {val["pe"]}（market-depth.json），不可自行改算')
+        if val.get('pe_percentile') is None and re.search(r'百分位\s*[\d.]+|第\s*\d+\s*百分位', json.dumps(vv, ensure_ascii=False)): add('程式沒有提供本益比歷史百分位（樣本不足），valuation_view 不可自行寫出百分位數字')
+    # ── 第20項 指數還原與廣度 ──
+    bv = ins.get('breadth_view'); prim = (dec.get('classification') or {}).get('primary')
+    if not isinstance(bv, dict): add('缺 breadth_view（指數還原與市場廣度）')
+    else:
+        if bv.get('classification') != prim and not (isinstance(bv.get('classification_override'), dict) and nonempty(bv['classification_override'].get('reason'), 240) and has_num(bv['classification_override'].get('reason'))): add(f'breadth_view.classification 必須等於程式分類「{prim}」；若判斷不同，需填 classification_override:{{reason:含數字的理由}}')
+        if not nonempty(bv.get('reconcile'), 300): add('breadth_view.reconcile 必須說明廣度分類與你的主要敘事是否一致、矛盾處怎麼解釋（例如：廣度顯示全面性空頭，但前十大權值股貢獻了多少）')
+        if dec.get('near_flat') and re.search(r'貢獻(占比|比例)\s*[\d.]+\s*%', json.dumps(bv, ensure_ascii=False)): add('指數近平盤，不得使用貢獻占比（會失真），只能用點數')
+        if dec.get('contribution_error') and re.search(r'貢獻.*[\d.]+\s*點', json.dumps(bv, ensure_ascii=False)): add('程式沒有算出貢獻點數（資料缺），不可自行推算')
+    # ── 第21項 反彈品質 ──
+    rv = ins.get('rebound_view')
+    if rb.get('active'):
+        if not isinstance(rv, dict): add('今天符合反彈觸發條件，缺 rebound_view（反彈品質與反轉確認）')
+        else:
+            code = (rb.get('primary_class') or {}).get('code')
+            if rv.get('primary_class') != code and not (isinstance(rv.get('class_override'), dict) and nonempty(rv['class_override'].get('reason'), 240) and has_num(rv['class_override'].get('reason'))): add(f'rebound_view.primary_class 必須等於程式分類 {code}；要不同需填 class_override（C 類消息面反彈需附新聞佐證與日期）')
+            if rv.get('primary_class') in ('F', 'G') and (rb.get('classes', {}).get(rv.get('primary_class')) or {}).get('eligible') is False: add('F／G 類反轉未達程式門檻（eligible=false），不得判定為反轉候選或反轉確認；單日上漲不得認定趨勢反轉')
+            r10 = rv.get('original_risk_check') or {}
+            if not (r10.get('status') in RISK_STATUS and nonempty(r10.get('evidence'), 300) and has_num(r10.get('evidence'))): add('rebound_view.original_risk_check 需有 status（五類風險狀態）與含數字的 evidence（第10項：原始利空是否解除）')
+            for k in ('supporting', 'against'):
+                if not (isinstance(rv.get(k), list) and rv[k]): add(f'rebound_view.{k} 需列出支持與反對證據（各類都要有）')
+        if not any(isinstance(p, dict) and p.get('tag') == 'rebound' for p in ins.get('predictions') or []): add('今天有反彈，predictions 至少要有一筆 tag=rebound 的可驗證預測（例如「5日內最低價不跌破反彈起漲點」），納入自動覆盤')
+    # ── 第22項 時間軸 ──
+    tl = ins.get('timeline')
+    if not (isinstance(tl, list) and {x.get('horizon') for x in tl if isinstance(x, dict)} >= set(HORIZON_LABELS)): add(f'timeline 必須涵蓋全部 {list(HORIZON_LABELS)} 八個期間（每個期間 events 或 none_note）')
+    else:
+        txt = json.dumps(tl, ensure_ascii=False)
+        for h in tl:
+            if not (isinstance(h.get('events'), list) and (h['events'] or nonempty(h.get('none_note'), 160))): add(f'timeline {h.get("horizon")}：events 為空時必須填 none_note（說明已查過哪些來源）')
+            for e in h.get('events') or []:
+                need = ('date', 'name', 'confidence', 'direction', 'sectors', 'market_expectation', 'expectation_gap', 'resolve_condition', 'next_check')
+                if not (isinstance(e, dict) and all(nonempty(json.dumps(e.get(k), ensure_ascii=False) if e.get(k) not in (None, '') else '', 300) for k in need)): add(f'timeline {h.get("horizon")}「{(e or {}).get("name")}」：事件需有 {list(need)}（日期、確認程度、影響方向、影響產業、市場目前預期、預期落差、風險解除條件、下次查核時間）')
+        for e in cal.get('events', []):
+            if e['category'] in MUST_LIST_CATEGORIES or '第三個週三' in e['name']:
+                if e['date'] not in txt: add(f'timeline 漏列程式日曆事件：{e["date"]} {e["name"]}（官方休市表或契約規格推算，必須納入；確認程度請照程式標示）')
+        lh = cal.get('long_holiday_within_10_trading_days')
+        if lh:
+            ha = ins.get('holiday_analysis')
+            if not (isinstance(ha, dict) and all(nonempty(ha.get(k), 300) for k in ('external_events', 'overseas_markets', 'gap_risk'))): add(f'未來 10 個交易日內有連續休市（{lh["closed_range"][0]}～{lh["closed_range"][1]}，{lh["closed_days"]} 天）：必須填 holiday_analysis（external_events 休市期間外部事件、overseas_markets 海外市場交易、gap_risk 復市跳空風險）')
+        near = [e for e in cal.get('events', []) if (e.get('trading_days_ahead') or 99) <= 5 and (e['category'] in ('連續假期', '央行利率決策', 'ETF／指數調整') or '第三個週三' in e['name'])]
+        if near and not any(isinstance(p, dict) and p.get('tag') == 'event' for p in ins.get('predictions') or []): add('未來 5 個交易日內有重要事件（' + '、'.join(e['name'][:12] for e in near[:3]) + '），predictions 至少要有一筆 tag=event 的可驗證預測')
+    return P
+
+
 def validate(date, market):
-    m = rj(Path(market)); ins = m.get('insight'); P = []
+    m = rj(Path(market)); ins = m.get('insight'); P = []; F2 = load_facts()
     add = lambda msg: P.append(msg)
     if not isinstance(ins, dict): return ['沒有 insight 欄位']
     st = ins.get('status') or {}
@@ -322,7 +489,7 @@ def validate(date, market):
         if not nonempty(dv.get(k), 220): add(f'devil.{k} 缺少或超過 220 字')
     # 預測
     pr = ins.get('predictions'); ids = set()
-    if not (isinstance(pr, list) and 3 <= len(pr) <= 8): add('predictions 需 3～8 筆')
+    if not (isinstance(pr, list) and 3 <= len(pr) <= 12): add('predictions 需 3～12 筆')
     else:
         hs = {p.get('horizon') for p in pr if isinstance(p, dict)}
         for h in ('1d', '5d', '20d'):
@@ -362,6 +529,7 @@ def validate(date, market):
                     if not nonempty(cm.get(k), 220): add(f'review.commentary.{k} 缺少')
     P += signal_checks(date, ins, st)
     P += regime_checks(ins, st, m)
+    P += v2_checks(date, ins, m, F2)
     saved = rj(PRED / f'{date}.json')
     if saved and any(saved.get(k) != ins.get(k) for k in ('predictions', 'tomorrow_watch')): add('今天已有存檔的預測：predictions／tomorrow_watch 必須與 analysis-history/predictions 內的原版完全相同（不可改寫，重跑時請原樣沿用）')
     bad = cmd_chain()
