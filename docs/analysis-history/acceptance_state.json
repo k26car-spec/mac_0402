@@ -1,0 +1,489 @@
+{
+ "rules": {
+  "D01": {
+   "title": "休市日正確略過（不算 V2 驗收）",
+   "group": "流程",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "通過",
+     "detail": "2026-12-25 休市：沒有發布當日分析、沒有存預測（正確略過）；注意：這不算 V2 驗收"
+    }
+   ],
+   "first_triggered_on": "2026-12-25",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-25"
+   ],
+   "failed_days": []
+  },
+  "A01": {
+   "title": "交易日已發布當日分析",
+   "group": "流程",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "A02": {
+   "title": "發布前自檢通過",
+   "group": "流程",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "A03": {
+   "title": "燈號與程式一致",
+   "group": "流程",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "A04": {
+   "title": "資料不足時降低判斷信心、列出缺口",
+   "group": "誠實度",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "A05": {
+   "title": "預測存檔與雜湊鏈",
+   "group": "預測與覆盤",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "A06": {
+   "title": "自動覆盤與 AI 填寫一致",
+   "group": "預測與覆盤",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "A07": {
+   "title": "預測不成立時的錯誤檢討",
+   "group": "預測與覆盤",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B01": {
+   "title": "12 項反彈品質檢查與 A~G 分類",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B02": {
+   "title": "風險追蹤清單（未解除項目不消失）",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B03": {
+   "title": "風險解除需有程式可驗證的證據",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B04": {
+   "title": "重大事件情境（來源分級）",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B05": {
+   "title": "產業風險傳導（最先下跌 vs 受損最大）",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B06": {
+   "title": "估值變化分析（引用程式本益比）",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B07": {
+   "title": "指數還原與市場廣度分類",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B08": {
+   "title": "未來事件時間軸八個期間",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "B09": {
+   "title": "連假前跳空風險分析",
+   "group": "V2",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C01": {
+   "title": "投資假設每日狀態寫入登記簿（含無變化）",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C02": {
+   "title": "AI 查證條件每日更新",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C03a": {
+   "title": "大盤 1 級（±1%）強制重驗",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C03b": {
+   "title": "大盤 2 級（±2%）強制重驗",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C03c": {
+   "title": "大盤 3 級（±3%）強制重驗",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C04": {
+   "title": "異常事件觸發強制重驗（不論漲跌幅）",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C05": {
+   "title": "四種狀態與短中長期分類",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C06": {
+   "title": "原始假設未被改動",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C07": {
+   "title": "大跌日：假設條件是否破壞",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C08": {
+   "title": "大漲日：原利空是否消失",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C09": {
+   "title": "盤整日：內部悄悄轉弱／轉強",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C10": {
+   "title": "重驗觸發事件登記與後續追蹤",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "C11": {
+   "title": "未驗證門檻只提高研究強度（無買賣訊號）",
+   "group": "假設重驗",
+   "history": [
+    {
+     "day": "2026-12-25",
+     "status": "未觸發",
+     "detail": "休市日"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  }
+ },
+ "stages": {
+  "1": {
+   "history": [
+    {
+     "day": "2026-12-25",
+     "verdict": "待驗",
+     "detail": "今天沒有符合觸發條件的核心規則（休市日、未發布或尚未啟用）"
+    }
+   ],
+   "first_passed_on": null,
+   "latest": {
+    "day": "2026-12-25",
+    "verdict": "待驗",
+    "detail": "今天沒有符合觸發條件的核心規則（休市日、未發布或尚未啟用）"
+   }
+  },
+  "2": {
+   "history": [
+    {
+     "day": "2026-12-25",
+     "verdict": "待驗",
+     "detail": "尚未啟用或今天沒有核心規則觸發"
+    }
+   ],
+   "first_passed_on": null,
+   "latest": {
+    "day": "2026-12-25",
+    "verdict": "待驗",
+    "detail": "尚未啟用或今天沒有核心規則觸發"
+   }
+  }
+ },
+ "updated_on": "2026-12-25"
+}
