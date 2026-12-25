@@ -4,7 +4,9 @@ const pass=f=>f.wins>30&&f.median>0&&f.c>f.m20;
 function shortlist(history,depth) {
  const {dates,closes}=history, asof=dates.at(-1);
  if(!asof||asof!==depth.date||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(asof)||dates.some((v,i)=>i&&v<=dates[i-1]))throw Error('資料尚未同步');
- const stocks=depth.top.filter(([id,name,,p])=>/^\d{4}$/.test(id)&&name&&closes[id]?.length===dates.length&&p===closes[id].at(-1));
+ if(!url(depth.source)||depth.top.length!==40||new Set(depth.top.map(x=>x[0])).size!==40||depth.top.some(([id,name,v,c,r,a],i)=>!name||!Number.isFinite(a)||!(v>0&&c>0&&a>0)||r!==i+1||(i&&a>depth.top[i-1][5])))throw Error('成交額榜不完整');
+ const stocks=depth.top.filter(([id,name,,p])=>/^[1-9]\d{3}$/.test(id)&&name&&closes[id]?.length===dates.length&&p===closes[id].at(-1));
+ if(stocks.length<15||stocks.length!==depth.top.filter(x=>/^[1-9]\d{3}$/.test(x[0])).length)throw Error('行情或股號不符');
  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
  const frame=(prices,i)=>{
    const a=prices.slice(i-19,i+1);
@@ -17,7 +19,7 @@ function shortlist(history,depth) {
    return {c,r1,r5,m5,m20,hi,lo,vol,features:[r1/3,ret(3)/5,r5/6,(c/m20-1)*12,(c/m5-1)*22,vol/2]};
  };
  const pool=[],live=[];
- for(const [id,name] of stocks){
+ for(const [id,name,volume,,turnRank,amount] of stocks){
    const p=closes[id];
    for(let i=Math.max(19,dates.length-70);i<=dates.length-4;i++){
      const f=frame(p,i);
@@ -26,8 +28,9 @@ function shortlist(history,depth) {
      pool.push({i,v:f.features,y:net(path[1],path[3])});
    }
    const f=frame(p,dates.length-1);
-   if(!f||f.r5<=0||f.r1>=7||f.c<f.m5||f.r5>=15||f.vol<.2)continue;
-   live.push({id,name,...f});
+   if(!f)continue;
+   const r3=100*(f.c/p.at(-4)-1);
+   live.push({id,name,volume,turnRank,amount,r3,...f});
  }
  const rank=[];
  for(const f of live){
@@ -41,10 +44,11 @@ function shortlist(history,depth) {
    if(near.length<60)continue;
    near.sort((a,b)=>a-b);
    const median=(near[29]+near[30])/2,wins=near.filter(y=>y>0).length;
-   const score=median+.3*Math.min(0,near[12])+.12*Math.min(f.r5,6)+(f.c>f.m20 ? .5 : 0)-.1*f.vol;
+   const strength=live.filter(x=>x.r3<f.r3).length/Math.max(1,live.length-1);
+   const score=60*(40-f.turnRank)/39+40*strength;
    rank.push({...f,wins,median,score,q20:near[12]});
  }
- return {asof,n:stocks.length,candidates:rank.sort((a,b)=>Number(pass(b))-Number(pass(a))||b.score-a.score||a.id.localeCompare(b.id))};
+ return {asof,n:stocks.length,candidates:rank.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id))};
 }
 function net(entry,exit){return 100*(exit*(1-.001425-.003)/(entry*(1+.001425))-1)}
 
@@ -54,18 +58,23 @@ function tick(x,up=false){
 }
 function prepare(h,d){
  const {asof,n,candidates}=shortlist(h,d);
- return {date:asof,n,version:2,items:candidates.slice(0,10).map(({features,...f})=>{
- const entry=tick(Math.max(f.m5,f.c*(1-Math.min(.012,f.vol*.0035))));
+ return {date:asof,n,version:3,market:d,items:candidates.slice(0,10).map(({features,...f})=>{
+ const entry=tick(Math.min(f.c,Math.max(f.m5,f.c*(1-Math.min(.012,f.vol*.0035)))));
  const stop=tick(entry*(1-Math.max(.018,.0125*f.vol)));
  const target=tick(entry+1.8*(entry-stop),true);
- return {...f,entry,stop,target,eligible:pass(f),approved:false}
+ return {...f,entry,stop,target,eligible:pass(f)&&f.c>=f.m5&&f.r3>0&&f.r1<7&&f.r5<15,approved:false}
  })}
 }
 const day=s=>/^\d{4}-\d\d-\d\d$/.test(s);
 const url=s=>/^https:\/\//.test(s);
 function validate(b){
- if(!day(b.date)||!b.created||!b.summary||b.version!==2||b.items.length>10||new Set(b.items.map(f=>f.id)).size!==b.items.length)throw Error('批次錯誤');
+ if(!day(b.date)||!b.created||!b.summary||![2,3].includes(b.version)||b.items.length>10||new Set(b.items.map(f=>f.id)).size!==b.items.length)throw Error('批次錯誤');
+ if(b.version===3&&(b.market?.date!==b.date||!url(b.market.source)||b.market.top.length!==40))throw Error('缺當日成交榜');
  for(const f of b.items){
+ if(b.version===3){
+ const q=b.market.top[f.turnRank-1];
+ if(q?.[0]!==f.id||q[3]!==f.c||q[5]!==f.amount||!Number.isFinite(f.r3)||f.approved&&(!(f.mv5>0&&f.volume>=f.mv5&&f.r3>0&&f.c>=f.m5&&f.r1<7&&f.r5<15)||!url(f.volLink)))throw Error('熱度資料不符 '+f.id)
+ }
  if(!/^\d{4}$/.test(f.id)||!(f.stop>0&&f.stop<f.entry&&f.entry<=f.c&&f.entry<f.target)||!f.analysis||!f.risk||typeof f.approved!=='boolean')throw Error(f.id);
  const data=f.volume>0&&url(f.source)&&url(f.link)&&f.news&&day(f.newsDate)&&f.newsDate<=b.date&&[f.flow,f.flow3].every(a=>a?.length===3&&a.every(Number.isFinite));
  if(!data&&!f.missing||f.approved&&(!data||f.missing||!pass(f)||!f.eligible||f.flow3.reduce((a,x)=>a+x,0)<=0))throw Error('未通過風控 '+f.id);
@@ -112,7 +121,22 @@ async function show(box){
  let seq=0;
  async function draw(date){
  const token=++seq,b=validate(await get(date)),result=index.reviews[date];if(seq!==token||date!==b.date)return;
+ const heat=b.version===3?b:date===dates[0]&&b.version===2?await get('heat-preview').catch(()=>null):null;
+ if(seq!==token)return;
  root.replaceChildren();
+ if(heat?.date===date){
+ const panel=el(root,'details','','more');panel.open=b.version===2;
+ el(panel,'summary',date+'　上市熱門股前 10 名　／　'+(b.version===2?'新規則試算':'入榜原因'));
+ el(panel,'div','從當日成交金額前 40 名排除 ETF，再按成交排名 60% 和近 3 日漲幅排名 40% 排序。熱度不代表獲利機率。'+(b.version===2?' 試算不計入績效，原始紀錄保留在下方。':''),'sub');
+ const grid=el(panel,'div','','list');
+ for(const [i,f] of [null,...heat.items].entries()){
+ const rr=el(grid,'div','','row '+(i?'stock':'captions'));
+ const a=i?[f.name,'#'+f.turnRank,fmt(f.amount),pct(f.r3),f.r3>=10?'急漲':f.r3<0?'近跌':f.r1<0?'回落':f.r1>=7?'急彈':'觀察']:['股票','成交排名','金額／億','近 3 日','走勢'];
+ a.forEach((x,j)=>{let cell=el(rr,'span',x,i&&j===3?f.r3>0?'pos':'neg':'');if(i&&!j)el(cell,'small',f.id)})
+ }
+ link(panel,'查閱成交金額榜',heat.market.source);
+ if(b.version===2)el(root,'h3','原始選股紀錄 · 舊版','topline')
+ }
  let hero=el(root,'div','','hero');
  el(hero,'div',date+'　／　雲端研究紀錄　·　'+(result?'已覆盤至 '+result.dates[2]:'待滿 3 個交易日'),'date');
  el(hero,'h2','AI 3 日選股　'+b.items.filter(f=>f.approved).length+' 檔通過');
@@ -129,6 +153,11 @@ async function show(box){
  let cells=row(det,'summary',[f.name,fmt(f.entry),fmt(f.target),fmt(f.stop),r?r.state==='結算'?pct(r.pct):r.state:f.approved?'通過':'觀察'],'');
  el(cells[0],'small',f.id);cells[2].className='pos';cells[3].className='neg';
  const body=el(det,'div','','body3');
+ if(b.version===3){
+ el(body,'p','上市成交額第 '+f.turnRank+' 名　'+fmt(f.amount)+' 億元　／　3 日 '+pct(f.r3)+'　／　熱度 '+fmt(f.score)+' 分');
+ el(body,'p','5 日量比 '+(f.mv5>0?fmt(f.volume/f.mv5)+' 倍':'待核')+'　日 K / D　'+fmt(f.k)+' / '+fmt(f.d));
+ link(body,'量能資料',f.volLink);link(body,'日 KD 來源',f.kdLink)
+ }
  el(body,'b',(f.approved?'通過':'觀察')+' ｜ '+f.analysis);
  if(r)el(body,'p',r.state==='結算'?r.date+' '+r.reason+'　開盤買入 '+fmt(r.buy)+' → 賣出 '+fmt(r.sell)+'　扣費後 '+pct(r.pct):r.date+' '+r.state);
  el(body,'p','反方觀點　'+f.risk);
@@ -150,7 +179,7 @@ async function show(box){
  let cell=el(grid,'div');el(cell,'small',key);el(cell,'b',val)}
  }
  let rules=el(root,'details','','more');el(rules,'summary','選股、價格與勝率怎麼算？');
- for(let t of ['當批比對 '+b.n+' 檔大型股，取站上或持平 5 日線、近 5 日上漲未滿 15% 等條件的前 10 檔。相似樣本採次日收盤至第 3 日收盤，可能重疊，並非實際勝率。','通過需高於月線、相似樣本過半獲利且中位數為正、三日法人合計買超、資料完整及研究風控同意。','進場取 5 日線與收盤回落 0.35 倍日波動較高者，回落最多 1.2%。停損距離取 1.8% 與 1.25 倍波動較大者，停利抓 1.8 倍價差，按跳動單位取整。','第 1 日以符合條件的開盤價模擬買入。跳空跌破停損按開盤，跳空越過停利按目標，同日雙觸先計停損。第 3 日仍持有按收盤結算。異常行情待核。','買賣各估 0.1425% 手續費、賣出估 0.3% 稅，不含最低費、滑價及成交限制。勝率為淨利正數筆數除以結算筆數。每筆等權，非帳戶報酬，不保證獲利。'])el(rules,'p',t,'sub');
+ for(let t of [b.version===3?'每日重選上市成交額前 40 名中的普通股，排除歷史不足及價格異常者。成交排名第 1 名得 60 分、第 40 名得 0 分，近三日漲幅依相對排名另加 0 至 40 分。量低於 5 日均量或漲幅過熱僅觀察。相似樣本採次日至第 3 日收盤。':'當批比對 '+b.n+' 檔大型股，取站上或持平 5 日線、近 5 日上漲未滿 15% 等條件的前 10 檔。相似樣本採次日收盤至第 3 日收盤，可能重疊，並非實際勝率。','通過需高於月線、相似樣本過半獲利且中位數為正、三日法人合計買超、資料完整及研究風控同意。','進場取 5 日線與收盤回落 0.35 倍日波動較高者，回落最多 1.2%。停損距離取 1.8% 與 1.25 倍波動較大者，停利抓 1.8 倍價差，按跳動單位取整。','第 1 日以符合條件的開盤價模擬買入。跳空跌破停損按開盤，跳空越過停利按目標，同日雙觸先計停損。第 3 日仍持有按收盤結算。異常行情待核。','買賣各估 0.1425% 手續費、賣出估 0.3% 稅，不含最低費、滑價及成交限制。勝率為淨利正數筆數除以結算筆數。每筆等權，非帳戶報酬，不保證獲利。'])el(rules,'p',t,'sub');
  }
  await draw(dates[0])
 }
