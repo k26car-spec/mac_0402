@@ -1,0 +1,30 @@
+{
+ "items": [
+  {
+   "id": "chip_export_act",
+   "title": "美國AI晶片出口管制法案(S.6088)",
+   "category": "政策",
+   "original_risk": "法案若正式簽署生效，恐限制先進AI晶片對中出口，衝擊電子權值股估值與訂單預期(12/22~23電子零組件類指數曾單日重挫逾6%)",
+   "opened_on": "2026-12-28",
+   "history": [
+    {
+     "date": "2026-12-28",
+     "status": "尚待確認",
+     "evidence": "法案已通過參眾兩院(12/20參院一致同意、12/21眾院331比0)，總統12/24向NBC表示將簽署但截至12/28查核時點未查得正式簽署公告；今天電子工業類指數-0.23%、半導體類-0.34%，影響未進一步擴大也未解除",
+     "next_check": "2027-01-05",
+     "answers": {
+      "original_resolved": null,
+      "delayed_only": null,
+      "impact_reduced": null,
+      "new_risk": null,
+      "sentiment_overreaction": null
+     }
+    }
+   ],
+   "conditions": [],
+   "current_status": "尚待確認",
+   "next_check": "2027-01-05"
+  }
+ ],
+ "updated_on": "2026-12-28"
+}
