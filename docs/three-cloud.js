@@ -105,10 +105,10 @@ function stats(rows){
 }
 if(typeof module!=='undefined'){module.exports={prepare,review,validate,stats};return}
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('zh-TW',{maximumFractionDigits:2}):'—',pct=x=>Number.isFinite(x)?x.toFixed(2)+'%':'尚無樣本';
-async function get(file){const r=await fetch('picks/'+file+'.json',{cache:'no-store'});if(!r.ok)throw Error(file);return r.json()}
+async function get(file){const r=await fetch('picks/'+file+'.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(file);return r.json()}
 async function show(box){
  const root=document.createElement('div');box.replaceChildren(root);root.textContent='讀取雲端研究紀錄…';
- const index=await get('index'),dates=index.dates.filter(day).sort().reverse();
+ const [index,market]=await Promise.all([get('index'),fetch('market-analysis.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.json()).catch(()=>null)]),dates=index.dates.filter(day).sort().reverse();
  const all=Object.values(index.reviews).flatMap(x=>x.rows);
  function el(p,tag,t='',css=''){let e=document.createElement(tag);e.className=css;e.textContent=t;p.append(e);return e}
  function link(p,t,href){if(url(href)){let a=el(p,'a',t);a.href=href;a.target='_blank';a.rel='noopener noreferrer'}}
@@ -118,6 +118,11 @@ async function show(box){
  const heat=b.version===3?b:null;
  if(seq!==token)return;
  root.replaceChildren();
+ const expected=String(market?.data_date||'').slice(0,10);
+ const latest=date===dates[0],fresh=day(expected)&&expected===date;
+ const complete=b.version===4&&['上市','上櫃'].every(board=>b.coverage[board].missing===0);
+ const banner=el(root,'div',!latest?'歷史紀錄 · '+date:!day(expected)?'無法核對大盤日期 · 選股 '+date:!fresh?'日期未同步 · 大盤 '+expected+' ／ 選股 '+date+'，請勿當作當日名單':complete?'✓ 選股資料驗收通過 · '+date+' ／ 兩市各 40 檔已核對 · 排名已重算':'驗收未通過 · '+date+' 資料不完整','more');
+ banner.style.cssText='background:'+(latest&&fresh&&complete?'#e5f7ec;color:#155438':'#fff1d5;color:#884000')+';margin:0 0 10px;font-weight:700';
  if(heat?.date===date){
  const panel=el(root,'details','','more');panel.open=b.version===2;
  el(panel,'summary',date+'　上市熱門股前 10 名　／　'+(b.version===2?'新規則試算':'入榜原因'));
@@ -133,7 +138,7 @@ async function show(box){
  }
  if(b.version===4){
  const panel=el(root,'div','','more');
- el(panel,'b','上市＋上櫃｜資金剛轉強');
+ el(panel,'b','上市＋上櫃｜資金動向篩選');
  for(const board of ['上市','上櫃']){
  const t=b.coverage[board];el(panel,'p',board+' 40 檔　已檢查 '+t.checked+'　排除 '+t.excluded+'　缺資料 '+t.missing+'　入選 '+b.items.filter(x=>x.board===board).length);
  link(panel,board+'成交額榜',b.market.boards[board].source)
@@ -146,10 +151,11 @@ async function show(box){
  let top=el(root,'div','','topline');el(top,'b','盤後名單 · '+b.items.length+' 檔');
  let sel=el(top,'select');sel.setAttribute('aria-label','選擇研究日期');for(let d of dates)el(sel,'option',d).value=d;sel.value=date;
  sel.onchange=()=>draw(sel.value).catch(()=>{sel.value=date;alert('該日紀錄尚未同步')});
- el(root,'div','次日只看開盤，須高於停損且不超過進場上限。點股票看依據與覆盤。','sub');
+ if(!b.items.length)el(root,'div','本批無入選股票，沒有進場、停利或停損價。','sub');
+ else el(root,'div','次日只看開盤，須高於停損且不超過進場上限。點股票看依據與覆盤。','sub');
  let list=el(root,'div','','list');
  function row(p,tag,vals,cls){const r=el(p,tag,'','row '+cls);return vals.map(v=>el(r,'span',v))}
- row(list,'div',['股票','進場上限','停利','停損',result?'淨報酬':'判斷'],'captions');
+ if(b.items.length)row(list,'div',['股票','進場上限','停利','停損',result?'淨報酬':'判斷'],'captions');
  for(let f of b.items){
  const det=el(list,'details','','stock'),r=result?.rows.find(x=>x.id===f.id);
  let cells=row(det,'summary',[f.name,fmt(f.entry),fmt(f.target),fmt(f.stop),r?r.state==='結算'?pct(r.pct):r.state:f.approved?'通過':'觀察'],'');
