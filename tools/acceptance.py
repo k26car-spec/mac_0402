@@ -28,10 +28,10 @@ S_PASS, S_FAIL, S_NOT, S_GAP, S_IMP = '通過', '未通過', '未觸發', '資�
 #  階段一（V2 核心功能、資料正確性、預測存檔）＝ A、B、D 系列；階段二（投資假設、分級重驗、反證機制）＝ C 系列。
 #  「核心規則」＝只要是交易日且已發布就一定會觸發的規則；階段是否通過只看核心規則＋當天已觸發的規則，
 #  不依賴任何「條件式」規則（反彈、重大事件、連假、不成立的預測…）。條件式規則永遠進「持續追蹤」，觸發後再驗，沒觸發不算通過。
-CORE = {1: ('A01', 'A02', 'A03', 'A05', 'B06', 'B07', 'B08'), 2: ('C01', 'C02', 'C05', 'C06', 'C11')}
+CORE = {1: ('A01', 'A02', 'A03', 'A05', 'B06', 'B07', 'B08'), 2: ('C01', 'C02', 'C05', 'C06', 'C11'), 3: ('E01', 'E02', 'E03', 'E04', 'E05', 'E09')}   # 階段三＝V2.2 每日原因追查與因果分析
 
 
-def phase_of(rule_id): return 2 if rule_id.startswith('C') else 1
+def phase_of(rule_id): return 3 if rule_id.startswith('E') else (2 if rule_id.startswith('C') else 1)
 
 
 def rj(p, d=None): return json.loads(p.read_text()) if p.exists() else d
@@ -48,7 +48,7 @@ class Ctx:
         self._problems = None
     @property
     def problems(self):
-        if self._problems is None: self._problems = AH.validate(self.day, str(REPO / 'docs' / 'market-analysis.json'))
+        if self._problems is None: self._problems = [x for x in AH.validate(self.day, str(REPO / 'docs' / 'market-analysis.json')) if not x.startswith('[E')]   # E 系列由階段三自己判定，不拖累階段一
         return self._problems
 
 
@@ -157,6 +157,16 @@ def rules():
     def c11(c):
         bad = [x for x in c.problems if '買賣' in x or 'escalates_trade' in x or '原始假設不得修改' in x]
         return P('未經回測驗證的門檻只提高研究強度，沒有買賣建議字樣，也沒有改寫原始假設') if not bad else F('；'.join(bad)[:200])
+    import cause_analysis as CA
+    e_on = lambda c: pub(c) and c.day >= CA.ACTIVE_FROM
+    def e_res(code, ok_text):
+        def f(c):
+            ms = [x for x in CA.checks(c.day, c.ins, rj(CA.CAND, {}), c.risk_reg, rj(CA.CREV / f'{c.day}.json', {'items': []})) if x['code'] == code]
+            if not ms: return P(ok_text)
+            det = '；'.join(x['msg'] for x in ms)[:260]
+            return (F(det) if any(x['sev'] == '未通過' for x in ms) else (S_IMP, det))
+        return f
+    e10_trig = lambda c: e_on(c) and any(x.get('needs_postmortem') for x in rj(CA.CREV / f'{c.day}.json', {'items': []})['items'])
     def d01_trig(c): return c.closed
     def d01(c):
         return P(f'{c.day} 休市：沒有發布當日分析、沒有存預測（正確略過）；注意：這不算 V2 驗收') if not c.published and not c.pred else F('休市日卻有當日分析或預測存檔')
@@ -173,6 +183,16 @@ def rules():
         R('C03a', '大盤 1 級（±1%）強制重驗', '假設重驗', rv_level(1), c03(1)), R('C03b', '大盤 2 級（±2%）強制重驗', '假設重驗', rv_level(2), c03(2)), R('C03c', '大盤 3 級（±3%）強制重驗', '假設重驗', rv_level(3), c03(3)),
         R('C04', '異常事件觸發強制重驗（不論漲跌幅）', '假設重驗', c04_trig, c04), R('C05', '四種狀態與短中長期分類', '假設重驗', thesis_on, c05), R('C06', '原始假設未被改動', '假設重驗', thesis_on, c06),
         R('C07', '大跌日：假設條件是否破壞', '假設重驗', dirp('down'), c07), R('C08', '大漲日：原利空是否消失', '假設重驗', dirp('up'), c08), R('C09', '盤整日：內部悄悄轉弱／轉強', '假設重驗', dirp('flat'), c09),
+        R('E01', '導火線追查：前3個交易日＋休市期間、多來源交叉查證、市場反應時間', '原因追查', e_on, e_res('E01', '搜尋範圍、來源類型與市場反應時間齊全')),
+        R('E02', '因果六段：導火線／傳導／資金／放大／結果／持續時間（不只描述漲跌）', '原因追查', e_on, e_res('E02', '因果六段齊全')),
+        R('E03', '反方證據與矛盾分析（含程式找到的矛盾）', '原因追查', e_on, e_res('E03', '反方證據與矛盾分析齊全')),
+        R('E04', '消息時序與新鮮度（早於市場反應、不用盤後消息、不引用過期消息）', '原因追查', e_on, e_res('E04', '消息時序與新鮮度合格')),
+        R('E05', '未證實推論不得寫成事實', '原因追查', e_on, e_res('E05', '推論與事實分級合格')),
+        R('E06', '查無明確原因時的假設（最多3項，支持／反方／信心／驗證／推翻）', '原因追查', lambda c: e_on(c) and (c.ins.get('cause_analysis') or {}).get('catalyst_status') not in (None, '已確認'), e_res('E06', '假設齊全，未編造因果')),
+        R('E07', '風險延續追蹤（反彈不等於風險消失）', '原因追查', e_on, e_res('E07', '未解除風險持續追蹤')),
+        R('E08', '連動3日資金輪動與選股（只用程式候選）', '原因追查', e_on, e_res('E08', '3日輪動與候選齊全')),
+        R('E09', '原因判斷存檔（供1／3／5日覆盤）', '原因追查', e_on, e_res('E09', '原因判斷已存檔且可由程式覆盤')),
+        R('E10', '原因判斷與方向預測不一致時的檢討', '原因追查', e10_trig, e_res('E10', '已檢討原因判斷的偏差')),
         R('C10', '重驗觸發事件登記與後續追蹤', '假設重驗', lambda c: thesis_on(c) and c.thesis['reverify'].get('required'), c10), R('C11', '未驗證門檻只提高研究強度（無買賣訊號）', '假設重驗', thesis_on, c11),
     ]
 
@@ -219,8 +239,9 @@ def merge_state(state, day, results):
             s['first_triggered_on'] = s['first_triggered_on'] or day; s['last_triggered_status'] = r['status']
             if r['status'] == S_PASS and day not in s['passed_days']: s['passed_days'].append(day)
             if r['status'] == S_FAIL and day not in s['failed_days']: s['failed_days'].append(day)
-    st = state.setdefault('stages', {'1': {'history': [], 'first_passed_on': None}, '2': {'history': [], 'first_passed_on': None}})
-    for ph in (1, 2):
+    st = state.setdefault('stages', {})
+    for ph in (1, 2, 3):
+        st.setdefault(str(ph), {'history': [], 'first_passed_on': None})
         v, why = stage_verdict(results, ph); s = st[str(ph)]
         if not any(h['day'] == day for h in s['history']): s['history'].append({'day': day, 'verdict': v, 'detail': why})
         s['latest'] = {'day': day, 'verdict': v, 'detail': why}
@@ -239,7 +260,7 @@ def render(day, results, state):
     for r in results: cnt[r['status']] = cnt.get(r['status'], 0) + 1
     st = state.get('stages', {})
     stage = ['| 驗收階段 | 今日判定 | 首次通過日 | 說明 |', '|---|---|---|---|']
-    for ph, name in ((1, '階段一：V2 核心功能、資料正確性、預測存檔'), (2, '階段二：投資假設、分級重驗、反證機制（啟用後）')):
+    for ph, name in ((1, '階段一：V2 核心功能、資料正確性、預測存檔'), (2, '階段二：投資假設、分級重驗、反證機制（啟用後）'), (3, '階段三：每日原因追查與因果分析（2026-12-29 起）')):
         s = st.get(str(ph), {}); lt = s.get('latest', {}); stage.append(f'| {name} | {lt.get("verdict", "—")} | {s.get("first_passed_on") or "—"} | {lt.get("detail", "")[:90]} |')
     pend = [i for i, s in state['rules'].items() if s['first_triggered_on'] is None]
     L = [f'# 驗收報告 {day}', '', *stage, '', f'持續追蹤（尚未觸發、不算通過）：{len(pend)} 條——' + ('、'.join(pend) if pend else '無'), '', f'今日（{day}）：' + '、'.join(f'{k} {v}' for k, v in cnt.items()), '',

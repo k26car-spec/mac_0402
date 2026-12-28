@@ -115,6 +115,8 @@ def cmd_review(date):
                     'verify_on': p['verify_on'], 'result': res, 'actual': actual, 'detail': detail})
     today['items'] += new; wj(REV / f'{date}.json', today)
     print(f'覆盤 {date}：新判定 {len(new)} 筆（成立 {sum(i["result"] == "成立" for i in new)}、不成立 {sum(i["result"] == "不成立" for i in new)}、資料缺 {sum(i["result"] == "資料缺" for i in new)}）；今日覆盤檔共 {len(today["items"])} 筆')
+    import cause_analysis as CA
+    if CA.CAUSES.exists(): CA.cmd_review(date)          # 原因判斷的 1／3／5 日覆盤（與方向預測分開判定）
     return today
 
 
@@ -128,6 +130,7 @@ def cmd_save(date, market):
         wj(snap, {'date': date, 'generated_at': m.get('generated_at'), 'risk_level': m.get('risk_level'), 'taiex': (m.get('index_snapshot') or {}).get('taiex'), 'insight': ins})
     cmd_register_update(date, market)
     import thesis as TH; TH.commit(date, market)
+    import cause_analysis as CA; CA.save_record(date, ins)
     p = PRED / f'{date}.json'
     if p.exists():
         old = rj(p); same = all(old.get(k) == body.get(k) for k in ('predictions', 'tomorrow_watch', 'status'))
@@ -644,6 +647,7 @@ def validate(date, market):
     P += regime_checks(ins, st, m)
     P += v2_checks(date, ins, m, F2)
     P += thesis_checks(date, ins)
+    import cause_analysis as CA; P += CA.check_msgs(date, ins)          # V2.2 原因追查（2026-12-29 起強制）
     saved = rj(PRED / f'{date}.json')
     if saved and any(saved.get(k) != ins.get(k) for k in ('predictions', 'tomorrow_watch')): add('今天已有存檔的預測：predictions／tomorrow_watch 必須與 analysis-history/predictions 內的原版完全相同（不可改寫，重跑時請原樣沿用）')
     bad = cmd_chain()

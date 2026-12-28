@@ -108,5 +108,36 @@ class TestStages(unittest.TestCase):
         s = {}; res = [self.r(i, '通過', 1, True) for i in AC.CORE[1]] + [self.r('B01', '未觸發')]; AC.merge_state(s, 'd1', res); md = AC.render('d1', res, s)
         self.assertIn('階段一', md); self.assertIn('階段二', md); self.assertIn('持續追蹤（尚未觸發、不算通過）', md); self.assertIn('B01', md)
 
+
+class TestStage3Causes(unittest.TestCase):
+    """V2.2 原因追查：啟用日前不觸發；啟用日後依嚴重度判「待改善」或「未通過」；階段三獨立，不拖累階段一。"""
+    def setUp(self):
+        import cause_analysis as CA; self.CA = CA; self._fd = AC.AH.facts_days; AC.AH.facts_days = lambda: ['2026-12-23', '2026-12-24', '2026-12-28']
+        self.sample = json.loads((ROOT / 'tests' / 'market_fixtures' / 'cause_analysis_sample.json').read_text())
+    def tearDown(self): AC.AH.facts_days = self._fd
+    def ctx(self, day, ins_extra):
+        c = FakeCtx(day, published=True); c.ins.update(ins_extra); c.risk_reg = {'items': [{'id': 'chip_export_act', 'current_status': '尚待確認'}]}; return c
+    def test_not_triggered_before_activation_date(self):
+        r = evaluate_with(self.ctx('2026-12-28', {}))
+        for i in ('E01', 'E02', 'E05', 'E09'): self.assertEqual(r[i]['status'], '未觸發')
+    def test_only_price_description_is_improve_not_pass(self):
+        r = evaluate_with(self.ctx('2026-12-29', {}))
+        self.assertEqual(r['E02']['status'], '待改善'); self.assertEqual(r['E03']['status'], '待改善')
+    def test_valid_cause_analysis_passes_core_e_rules(self):
+        r = evaluate_with(self.ctx('2026-12-29', {'cause_analysis': self.sample['cause_analysis'], 'predictions': [{'id': '20261229-01'}]}))
+        for i in ('E01', 'E02', 'E03', 'E04', 'E05', 'E07', 'E09'): self.assertEqual(r[i]['status'], '通過', (i, r[i]['detail']))
+        self.assertEqual(r['E06']['status'], '通過'); self.assertEqual(r['E10']['status'], '未觸發')
+    def test_stale_news_is_fail_and_unconfirmed_as_fact_is_fail(self):
+        import copy; ca = copy.deepcopy(self.sample['cause_analysis']); ca['search']['sources'][0].pop('newest_progress'); ca['chain']['catalyst']['claim_type'] = '已確認事實'
+        r = evaluate_with(self.ctx('2026-12-29', {'cause_analysis': ca, 'predictions': [{'id': '20261229-01'}]}))
+        self.assertEqual(r['E04']['status'], '未通過'); self.assertEqual(r['E05']['status'], '未通過')
+    def test_stage3_is_independent_of_stage1(self):
+        res = [{'id': i, 'title': i, 'group': 'g', 'phase': 3, 'core': True, 'status': '未通過', 'detail': 'd'} for i in AC.CORE[3]] + [{'id': i, 'title': i, 'group': 'g', 'phase': 1, 'core': True, 'status': '通過', 'detail': 'd'} for i in AC.CORE[1]]
+        self.assertEqual(AC.stage_verdict(res, 1)[0], '通過'); self.assertEqual(AC.stage_verdict(res, 3)[0], '未通過')
+    def test_e_rules_registered_and_core_are_always_on(self):
+        ids = {r['id'] for r in AC.rules()}; self.assertTrue({f'E{n:02d}' for n in range(1, 11)} <= ids)
+        for i in ('E06', 'E10'): self.assertNotIn(i, AC.CORE[3])        # 條件式規則不得當核心
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

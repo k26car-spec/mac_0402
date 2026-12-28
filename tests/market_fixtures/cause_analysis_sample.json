@@ -1,0 +1,199 @@
+{
+ "cause_analysis": {
+  "search": {
+   "queries": [
+    "台股 12/29 下跌 原因",
+    "美國 AI 晶片出口管制 S.6088 簽署",
+    "外資 賣超 台指期 12/26 12/29",
+    "年底作帳 12月 台股 賣壓"
+   ],
+   "window_start": "2026-12-23",
+   "window_end": "2026-12-29",
+   "sources": [
+    {
+     "id": "S1",
+     "outlet": "美國國會法案追蹤頁",
+     "kind": "政府公告",
+     "published_at": "2026-12-21 23:10",
+     "title": "S.6088 眾院通過",
+     "key_fact": "眾議院以331比0通過，送交總統",
+     "confirmed": true,
+     "newest_progress": {
+      "checked_at": "2026-12-28",
+      "note": "截至12/28仍未見總統正式簽署公告"
+     }
+    },
+    {
+     "id": "S2",
+     "outlet": "財經媒體A",
+     "kind": "財經媒體",
+     "published_at": "2026-12-29 07:45",
+     "title": "晶片出口管制法案待簽署，電子股承壓",
+     "key_fact": "報導指法案若生效，對中出口審查趨嚴",
+     "confirmed": true
+    },
+    {
+     "id": "S3",
+     "outlet": "證交所",
+     "kind": "官方資料",
+     "published_at": "2026-12-29 13:35",
+     "title": "當日成交統計",
+     "key_fact": "成交金額5,100億元",
+     "confirmed": true
+    }
+   ],
+   "market_reaction": {
+    "session": "盤中",
+    "start_time": "09:00",
+    "basis": "開盤即跳空下跌，早盤30分鐘內跌幅已占全日跌幅七成"
+   },
+   "closed_period_events": [],
+   "closed_period_note": "12/28到12/29之間無休市"
+  },
+  "catalyst_status": "部分確認",
+  "chain": {
+   "catalyst": {
+    "text": "美國AI晶片出口管制法案待總統簽署，市場可能提高對電子權值股訂單與估值的疑慮",
+    "claim_type": "合理推論",
+    "source_ids": [
+     "S1",
+     "S2"
+    ]
+   },
+   "transmission": {
+    "text": "若法案生效，可能影響先進封裝與AI伺服器出貨預期，進而壓低電子權值股估值",
+    "claim_type": "合理推論",
+    "source_ids": [
+     "S2"
+    ]
+   },
+   "flows": {
+    "text": "外資現貨賣超 85 億元，台指期外資淨空單 98,632 口（程式資料）",
+    "claim_type": "計算結果",
+    "source_ids": []
+   },
+   "amplifiers": {
+    "text": "成交金額 5,100 億元僅20日均量約67%，量縮使賣壓更容易壓低指數",
+    "claim_type": "計算結果",
+    "source_ids": []
+   },
+   "outcome": {
+    "text": "電子類跌幅較大，金融與生技也同步下跌",
+    "claim_type": "計算結果",
+    "sectors_hurt": [
+     "電子",
+     "金融保險"
+    ],
+    "sectors_benefit": [
+     "食品"
+    ]
+   },
+   "duration": {
+    "kind": "短期情緒",
+    "text": "法案尚未簽署，目前較像預期與情緒反應，基本面訂單是否改變還無法確認",
+    "claim_type": "合理推論"
+   }
+  },
+  "contradiction_checks": [
+   {
+    "ref": "K1",
+    "question": "指數下跌，為何外資仍然買超？",
+    "against_evidence": "程式資料：外資現貨買超 +12.0 億元，但台指期外資淨空單仍 98,632 口",
+    "resolution": "部分可解釋",
+    "explanation": "現貨買超可能是配合避險的期貨空單，淨效果未必偏多",
+    "verify": "觀察未來3日外資現貨與期貨淨部位是否同向"
+   },
+   {
+    "question": "政策衝擊電子業，為何金融股跌得更重？",
+    "against_evidence": "金融類 -1.49%，電子類 -0.23%",
+    "resolution": "無法解釋",
+    "explanation": "金融股下跌與法案無直接傳導，推測與年底作帳或資金輪出有關，尚未證實",
+    "verify": "檢查金融股法人賣超與融資變化"
+   }
+  ],
+  "hypotheses": [
+   {
+    "h": "法案簽署預期壓抑電子權值股",
+    "support": "電子零組件類12/22~23已先跌逾6%；法案已通過兩院",
+    "counter": "今天電子類僅跌0.23%，台積電持平",
+    "confidence": "中",
+    "verify": "總統正式簽署公告與施行細則",
+    "refute": "簽署後電子類不跌反漲且外資轉買超"
+   },
+   {
+    "h": "年底作帳與季底換股賣壓",
+    "support": "成交萎縮、非電子股跌幅大於電子股",
+    "counter": "缺少逐筆成交資料，無法拆分換股比重",
+    "confidence": "低",
+    "verify": "法人賣超集中度與12/31前走勢",
+    "refute": "年底前賣壓消失且指數止穩"
+   }
+  ],
+  "risk_continuity": [
+   {
+    "id": "chip_export_act",
+    "status": "尚待確認",
+    "basis": "法案尚未見正式簽署，今天電子類 -0.23%，風險未解除也未明顯擴大",
+    "auto_cleared": false
+   }
+  ],
+  "rotation": {
+   "window": "3d",
+   "benefit_sectors": [
+    {
+     "name": "食品",
+     "evidence": "近3日類股累計漲幅 +2.1%，高於大盤 -0.8%"
+    }
+   ],
+   "hurt_sectors": [
+    {
+     "name": "金融保險",
+     "evidence": "近3日累計 -3.2%"
+    }
+   ],
+   "flow_shift": "近3日外資合計賣超 120 億元，投信買超 15 億元，資金由金融轉往防禦型類股的跡象有限，仍需觀察",
+   "early_inflow": [],
+   "data_note": "程式候選清單為空（個股資料不足4日），不列個股",
+   "not_advice": true
+  },
+  "cause_record": {
+   "primary_cause": "美國AI晶片出口管制法案待簽署引發的電子權值股預期疑慮（部分確認，信心中）",
+   "direction": "跌",
+   "confidence": "中",
+   "direction_prediction_ids": [
+    "20261229-01"
+   ],
+   "checks": [
+    {
+     "id": "C1",
+     "horizon": "1d",
+     "metric": "foreign_flow_sum",
+     "op": "lt",
+     "value": 0,
+     "supports": "外資隔日續賣超，支持資金面賣壓與電子預期疑慮"
+    },
+    {
+     "id": "C2",
+     "horizon": "3d",
+     "metric": "taiex_return_pct",
+     "op": "lt",
+     "value": 0,
+     "supports": "三日累計仍為負，支持壓力非單日雜訊"
+    },
+    {
+     "id": "C3",
+     "horizon": "5d",
+     "metric": "taiex_low_min",
+     "op": "gt",
+     "value": 37000,
+     "supports": "5日內未破37,000，代表壓力屬情緒而非基本面惡化"
+    }
+   ]
+  }
+ },
+ "predictions": [
+  {
+   "id": "20261229-01"
+  }
+ ]
+}
