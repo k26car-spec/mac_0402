@@ -1820,7 +1820,7 @@ tr:nth-child(even) td{background:#fafafa}
 <script src="insight.js?v=5"></script>
 <script src="etf-cost.js?v=3"></script>
 <script src="card.js"></script>
-<script src="three-cloud.js?v=1d6de0db"></script>
+<script src="three-cloud.js?v=4b5529ff"></script>
 <script>
 (() => {
 'use strict';
@@ -1833,7 +1833,7 @@ window.openThreeDay=async()=>{
  const tab=document.getElementById('btn-three');
  const active='whitespace-nowrap flex-1 md:flex-none px-4 md:px-6 py-2 rounded-lg font-medium transition-all text-sm md:text-base ';
  document.querySelectorAll('button[id^="btn-"]').forEach(b=>b.className=active+(b===tab?'bg-blue-600 text-white shadow-md':'text-slate-500 hover:bg-slate-100'));
- box.classList.remove('hidden');box.textContent='正在比對近 70 個交易日的收盤資料…';
+ box.classList.remove('hidden');box.textContent='正在核對大盤日期與兩市選股紀錄…';
  try{
    if(!window.ThreeCloud)throw Error("選股模組載入失敗");return await window.ThreeCloud.show(box);
  }catch(e){if(seq===request)box.textContent='個股資料尚未同步，暫停排名。請稍後按「刷新數據」再試。';console.error(e)}
