@@ -19,12 +19,25 @@
       "new_risk": null,
       "sentiment_overreaction": null
      }
+    },
+    {
+     "date": "2026-12-29",
+     "status": "尚待確認",
+     "evidence": "總統12/27在個人社群發文宣布不簽署也不否決，法案依憲法規定預計於2027/1/1未經總統簽署自動成為法律；商務部施行細則未公布；中國大陸揚言反制(綜合報導評估可能祭出稀土出口限制)；今天電子工業類+2.50%、半導體類+1.88%均未見因此走弱",
+     "next_check": "2027-01-04",
+     "answers": {
+      "original_resolved": false,
+      "delayed_only": true,
+      "impact_reduced": false,
+      "new_risk": "中國大陸揚言反制(可能祭出稀土出口限制等)，若反制落地恐形成新的供應鏈成本風險",
+      "sentiment_overreaction": "今天電子與非電子族群普遍上漲，市場短線並未對法案將生效與反制疑慮做出過度負面反應，但也可能是尚未消化最新進展，仍需觀察復市後反應"
+     }
     }
    ],
    "conditions": [],
    "current_status": "尚待確認",
-   "next_check": "2027-01-05"
+   "next_check": "2027-01-04"
   }
  ],
- "updated_on": "2026-12-28"
+ "updated_on": "2026-12-29"
 }
