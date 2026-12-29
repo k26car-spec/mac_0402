@@ -13,6 +13,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": "2026-12-25",
@@ -35,12 +40,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "已發布 2026-12-28 的分析"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "已發布 2026-12-29 的分析"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -57,12 +68,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "自檢通過"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "自檢通過"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -79,12 +96,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "AI 燈號 green 與程式一致"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "AI 燈號 green 與程式一致"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -101,12 +124,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "有資料缺口 1 項，信心為「中」未標高"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "有資料缺口 1 項，信心為「中」未標高"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -123,12 +152,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "存檔 5 筆、雜湊鏈完整、涵蓋 ['1d', '20d', '5d']"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "存檔 5 筆、雜湊鏈完整、涵蓋 ['1d', '20d', '5d']"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -145,12 +180,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "覆盤 1 筆，AI 填寫與程式判定一致"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "覆盤 1 筆，AI 填寫與程式判定一致"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -167,11 +208,18 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "有錯誤檢討（錯在哪、錯因、改進）"
     }
    ],
-   "first_triggered_on": null,
-   "last_triggered_status": null,
-   "passed_days": [],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
    "failed_days": []
   },
   "B01": {
@@ -187,11 +235,18 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "12 項檢查齊全（適用 10、符合 7、待AI／不適用 2）；rebound_view 與反彈預測齊全"
     }
    ],
-   "first_triggered_on": null,
-   "last_triggered_status": null,
-   "passed_days": [],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
    "failed_days": []
   },
   "B02": {
@@ -207,12 +262,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "追蹤清單 1 項，未解除項目都有更新、下一驗證日齊全"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "追蹤清單 1 項，未解除項目都有更新、下一驗證日齊全"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -227,6 +288,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -249,11 +315,18 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "1 項事件情境，來源分級完整"
     }
    ],
-   "first_triggered_on": null,
-   "last_triggered_status": null,
-   "passed_days": [],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
    "failed_days": []
   },
   "B05": {
@@ -269,11 +342,18 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "1 項供應鏈傳導，皆檢查「最先下跌 vs 基本面受損最大」"
     }
    ],
-   "first_triggered_on": null,
-   "last_triggered_status": null,
-   "passed_days": [],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
    "failed_days": []
   },
   "B06": {
@@ -289,12 +369,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "估值分析六類成因齊全，並引用程式加權本益比 17.98"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "估值分析六類成因齊全，並引用程式加權本益比 18.4"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -311,12 +397,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "廣度分類 無明確類型（混合） 與程式一致並有調和說明"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "廣度分類 無明確類型（混合） 與程式一致並有調和說明"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -333,12 +425,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "八個期間齊全，程式日曆事件都已列入（自檢核對）"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "八個期間齊全，程式日曆事件都已列入（自檢核對）"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -355,12 +453,18 @@
      "day": "2026-12-28",
      "status": "通過",
      "detail": "連休 2027-01-01～2027-01-03 的外部事件、海外市場、跳空風險分析齊全"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "連休 2027-01-01～2027-01-03 的外部事件、海外市場、跳空風險分析齊全"
     }
    ],
    "first_triggered_on": "2026-12-28",
    "last_triggered_status": "通過",
    "passed_days": [
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
    ],
    "failed_days": []
   },
@@ -375,6 +479,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -397,6 +506,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": null,
@@ -415,6 +529,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -437,6 +556,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": null,
@@ -455,6 +579,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -477,6 +606,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": null,
@@ -495,6 +629,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -517,6 +656,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": null,
@@ -535,6 +679,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -557,6 +706,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": null,
@@ -575,6 +729,11 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -597,6 +756,11 @@
      "day": "2026-12-28",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
     }
    ],
    "first_triggered_on": null,
@@ -615,6 +779,179 @@
     },
     {
      "day": "2026-12-28",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    },
+    {
+     "day": "2026-12-29",
+     "status": "未觸發",
+     "detail": "今天沒有符合觸發條件"
+    }
+   ],
+   "first_triggered_on": null,
+   "last_triggered_status": null,
+   "passed_days": [],
+   "failed_days": []
+  },
+  "E01": {
+   "title": "導火線追查：前3個交易日＋休市期間、多來源交叉查證、市場反應時間",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "搜尋範圍、來源類型與市場反應時間齊全"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E02": {
+   "title": "因果六段：導火線／傳導／資金／放大／結果／持續時間（不只描述漲跌）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "因果六段齊全"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E03": {
+   "title": "反方證據與矛盾分析（含程式找到的矛盾）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "反方證據與矛盾分析齊全"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E04": {
+   "title": "消息時序與新鮮度（早於市場反應、不用盤後消息、不引用過期消息）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "消息時序與新鮮度合格"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E05": {
+   "title": "未證實推論不得寫成事實",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "推論與事實分級合格"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E06": {
+   "title": "查無明確原因時的假設（最多3項，支持／反方／信心／驗證／推翻）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "假設齊全，未編造因果"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E07": {
+   "title": "風險延續追蹤（反彈不等於風險消失）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "未解除風險持續追蹤"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E08": {
+   "title": "連動3日資金輪動與選股（只用程式候選）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "3日輪動與候選齊全"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E09": {
+   "title": "原因判斷存檔（供1／3／5日覆盤）",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
+     "status": "通過",
+     "detail": "原因判斷已存檔且可由程式覆盤"
+    }
+   ],
+   "first_triggered_on": "2026-12-29",
+   "last_triggered_status": "通過",
+   "passed_days": [
+    "2026-12-29"
+   ],
+   "failed_days": []
+  },
+  "E10": {
+   "title": "原因判斷與方向預測不一致時的檢討",
+   "group": "原因追查",
+   "history": [
+    {
+     "day": "2026-12-29",
      "status": "未觸發",
      "detail": "今天沒有符合觸發條件"
     }
@@ -637,13 +974,18 @@
      "day": "2026-12-28",
      "verdict": "通過",
      "detail": "核心規則 7 條全部通過；條件式規則 6 條今天未觸發，轉為持續追蹤（不算通過）"
+    },
+    {
+     "day": "2026-12-29",
+     "verdict": "通過",
+     "detail": "核心規則 7 條全部通過；條件式規則 2 條今天未觸發，轉為持續追蹤（不算通過）"
     }
    ],
    "first_passed_on": "2026-12-28",
    "latest": {
-    "day": "2026-12-28",
+    "day": "2026-12-29",
     "verdict": "通過",
-    "detail": "核心規則 7 條全部通過；條件式規則 6 條今天未觸發，轉為持續追蹤（不算通過）"
+    "detail": "核心規則 7 條全部通過；條件式規則 2 條今天未觸發，轉為持續追蹤（不算通過）"
    }
   },
   "2": {
@@ -657,15 +999,35 @@
      "day": "2026-12-28",
      "verdict": "待驗",
      "detail": "尚未啟用或今天沒有核心規則觸發"
+    },
+    {
+     "day": "2026-12-29",
+     "verdict": "待驗",
+     "detail": "尚未啟用或今天沒有核心規則觸發"
     }
    ],
    "first_passed_on": null,
    "latest": {
-    "day": "2026-12-28",
+    "day": "2026-12-29",
     "verdict": "待驗",
     "detail": "尚未啟用或今天沒有核心規則觸發"
    }
+  },
+  "3": {
+   "history": [
+    {
+     "day": "2026-12-29",
+     "verdict": "通過",
+     "detail": "核心規則 6 條全部通過；條件式規則 1 條今天未觸發，轉為持續追蹤（不算通過）"
+    }
+   ],
+   "first_passed_on": "2026-12-29",
+   "latest": {
+    "day": "2026-12-29",
+    "verdict": "通過",
+    "detail": "核心規則 6 條全部通過；條件式規則 1 條今天未觸發，轉為持續追蹤（不算通過）"
+   }
   }
  },
- "updated_on": "2026-12-28"
+ "updated_on": "2026-12-29"
 }
