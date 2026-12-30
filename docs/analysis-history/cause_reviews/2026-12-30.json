@@ -1,0 +1,26 @@
+{
+ "date": "2026-12-30",
+ "items": [
+  {
+   "made_on": "2026-12-29",
+   "horizon": "1d",
+   "verify_on": "2026-12-30",
+   "primary_cause": "今天上漲以跌深技術性反彈(程式分類A)延續12/24以來法人已預告的修正後反彈為主，疊加晶片出口管制法案政策不確定性落幕的情緒性因素，但未找到單一確認導火線(catalyst_status:未確認)",
+   "confidence": "中",
+   "checks": [
+    {
+     "id": "C1",
+     "result": "不成立",
+     "actual": -164.41,
+     "detail": "期間外資現貨買賣超合計(億)＝-164.41（條件：> 0；視窗 2026-12-30～2026-12-30）"
+    }
+   ],
+   "cause_verdict": "原因未獲支持",
+   "direction_results": [
+    "成立"
+   ],
+   "needs_postmortem": true,
+   "mismatch": "方向猜對但原因未獲支持"
+  }
+ ]
+}

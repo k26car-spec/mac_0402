@@ -1,149 +1,154 @@
 {
- "as_of": "2026-12-29",
+ "as_of": "2026-12-30",
  "criteria": "近3個交易日外資＋投信合計買超≥2日為正、3日合計買超金額≥1億元、日均成交≥1000張、收盤≥10元、3日漲幅<5%（尚未大漲）；依買超占成交量比排序，最多8檔",
  "note": "資金輪動輔助觀察，只是「剛有法人進場、尚未大漲」的程式篩選，不是買賣建議；需配合基本面與個別風險再研究",
  "days_used": [
-  "2026-12-23",
   "2026-12-24",
   "2026-12-28",
-  "2026-12-29"
+  "2026-12-29",
+  "2026-12-30"
  ],
  "candidates": [
   {
+   "code": "2006",
+   "name": "東和鋼鐵",
+   "close": 91.3,
+   "ret3d_pct": 2.7,
+   "net3d_yi": 2.44,
+   "buy_days": 2,
+   "net_share_of_volume_pct": 47.31
+  },
+  {
    "code": "2451",
    "name": "創見",
-   "close": 301.5,
-   "ret3d_pct": 3.43,
-   "net3d_yi": 36.87,
+   "close": 301.0,
+   "ret3d_pct": 1.18,
+   "net3d_yi": 25.92,
    "buy_days": 3,
-   "net_share_of_volume_pct": 47.37
+   "net_share_of_volume_pct": 42.76
   },
   {
    "code": "9939",
    "name": "宏全",
-   "close": 134.0,
-   "ret3d_pct": -1.83,
-   "net3d_yi": 2.62,
+   "close": 136.0,
+   "ret3d_pct": -1.45,
+   "net3d_yi": 2.07,
    "buy_days": 3,
-   "net_share_of_volume_pct": 42.08
+   "net_share_of_volume_pct": 37.52
+  },
+  {
+   "code": "2609",
+   "name": "陽明",
+   "close": 62.5,
+   "ret3d_pct": 3.48,
+   "net3d_yi": 7.65,
+   "buy_days": 3,
+   "net_share_of_volume_pct": 34.75
   },
   {
    "code": "2548",
    "name": "華固",
-   "close": 110.0,
-   "ret3d_pct": -4.35,
-   "net3d_yi": 7.33,
+   "close": 106.5,
+   "ret3d_pct": -9.36,
+   "net3d_yi": 4.07,
    "buy_days": 3,
-   "net_share_of_volume_pct": 36.12
-  },
-  {
-   "code": "2006",
-   "name": "東和鋼鐵",
-   "close": 89.0,
-   "ret3d_pct": -0.56,
-   "net3d_yi": 2.04,
-   "buy_days": 2,
-   "net_share_of_volume_pct": 35.7
-  },
-  {
-   "code": "3005",
-   "name": "神基",
-   "close": 127.0,
-   "ret3d_pct": 3.25,
-   "net3d_yi": 6.48,
-   "buy_days": 3,
-   "net_share_of_volume_pct": 33.35
-  },
-  {
-   "code": "2317",
-   "name": "鴻海",
-   "close": 229.0,
-   "ret3d_pct": 4.33,
-   "net3d_yi": 42.92,
-   "buy_days": 3,
-   "net_share_of_volume_pct": 29.04
+   "net_share_of_volume_pct": 33.5
   },
   {
    "code": "1229",
    "name": "聯華",
-   "close": 43.0,
-   "ret3d_pct": 2.5,
-   "net3d_yi": 1.57,
+   "close": 43.5,
+   "ret3d_pct": 3.82,
+   "net3d_yi": 1.4,
    "buy_days": 3,
-   "net_share_of_volume_pct": 28.55
+   "net_share_of_volume_pct": 32.19
   },
   {
-   "code": "8926",
-   "name": "台汽電",
-   "close": 58.9,
-   "ret3d_pct": 4.62,
-   "net3d_yi": 4.35,
+   "code": "3005",
+   "name": "神基",
+   "close": 126.0,
+   "ret3d_pct": 2.86,
+   "net3d_yi": 5.53,
    "buy_days": 3,
-   "net_share_of_volume_pct": 26.67
+   "net_share_of_volume_pct": 30.45
+  },
+  {
+   "code": "3036",
+   "name": "文曄",
+   "close": 207.0,
+   "ret3d_pct": -3.5,
+   "net3d_yi": 27.37,
+   "buy_days": 2,
+   "net_share_of_volume_pct": 21.99
   }
  ],
  "sector_3d": {
   "days": [
-   "2026-12-24",
    "2026-12-28",
-   "2026-12-29"
+   "2026-12-29",
+   "2026-12-30"
   ],
   "method": "三日單日漲跌幅直接相加（近似，非複利）",
   "top": [
    [
     "電子零組件類指數",
-    10.81
-   ],
-   [
-    "電腦及週邊設備類指數",
-    6.27
+    6.19
    ],
    [
     "光電類指數",
-    5.38
+    5.32
    ],
    [
-    "電子工業類指數",
-    4.69
+    "塑膠類指數",
+    4.86
    ],
    [
     "通信網路類指數",
-    4.23
+    3.81
+   ],
+   [
+    "航運類指數",
+    3.54
    ]
   ],
   "bottom": [
    [
     "汽車類指數",
-    1.47
-   ],
-   [
-    "建材營造類指數",
-    0.92
-   ],
-   [
-    "金融保險類指數",
-    0.84
+    1.05
    ],
    [
     "鋼鐵類指數",
-    0.33
+    1.01
+   ],
+   [
+    "金融保險類指數",
+    0.73
+   ],
+   [
+    "建材營造類指數",
+    -0.1
    ],
    [
     "生技醫療類指數",
-    -0.64
+    -1.79
    ]
   ]
  },
  "flows_3d": {
   "days": [
-   "2026-12-24",
    "2026-12-28",
-   "2026-12-29"
+   "2026-12-29",
+   "2026-12-30"
   ],
-  "foreign": 494.5,
-  "trust": 56.8,
-  "total": 639.1,
+  "foreign": 77.1,
+  "trust": 126.3,
+  "total": 334.6,
   "unit": "億元"
  },
- "auto_contradictions": []
+ "auto_contradictions": [
+  {
+   "id": "K2",
+   "text": "指數 +0.78% 但三大法人合計賣超 -80.8 億"
+  }
+ ]
 }

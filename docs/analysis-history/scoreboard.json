@@ -1,18 +1,18 @@
 {
- "generated_at": "2026-12-29 14:26",
+ "generated_at": "2026-12-30 14:22",
  "first_prediction_date": "2026-12-23",
  "windows": {
   "20": {
-   "from": "2026-12-01",
-   "to": "2026-12-29",
+   "from": "2026-12-02",
+   "to": "2026-12-30",
    "n_trading_days": 20,
-   "n_made": 20,
-   "n_resolved": 3,
-   "n_pending": 17,
+   "n_made": 25,
+   "n_resolved": 6,
+   "n_pending": 19,
    "accuracy_pct": null,
    "direction_accuracy_pct": null,
    "warning": {
-    "n_resolved": 0,
+    "n_resolved": 1,
     "hit_rate_pct": null,
     "false_alarm_rate_pct": null
    },
@@ -21,19 +21,19 @@
    "big_drop_days": 0,
    "missed": 0,
    "miss_rate_pct": null,
-   "note": "本視窗已判定 3 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
+   "note": "本視窗已判定 6 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
   },
   "60": {
-   "from": "2026-10-01",
-   "to": "2026-12-29",
+   "from": "2026-10-02",
+   "to": "2026-12-30",
    "n_trading_days": 60,
-   "n_made": 20,
-   "n_resolved": 3,
-   "n_pending": 17,
+   "n_made": 25,
+   "n_resolved": 6,
+   "n_pending": 19,
    "accuracy_pct": null,
    "direction_accuracy_pct": null,
    "warning": {
-    "n_resolved": 0,
+    "n_resolved": 1,
     "hit_rate_pct": null,
     "false_alarm_rate_pct": null
    },
@@ -42,19 +42,19 @@
    "big_drop_days": 0,
    "missed": 0,
    "miss_rate_pct": null,
-   "note": "本視窗已判定 3 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
+   "note": "本視窗已判定 6 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
   },
   "120": {
-   "from": "2026-07-06",
-   "to": "2026-12-29",
+   "from": "2026-07-07",
+   "to": "2026-12-30",
    "n_trading_days": 120,
-   "n_made": 20,
-   "n_resolved": 3,
-   "n_pending": 17,
+   "n_made": 25,
+   "n_resolved": 6,
+   "n_pending": 19,
    "accuracy_pct": null,
    "direction_accuracy_pct": null,
    "warning": {
-    "n_resolved": 0,
+    "n_resolved": 1,
     "hit_rate_pct": null,
     "false_alarm_rate_pct": null
    },
@@ -63,19 +63,19 @@
    "big_drop_days": 0,
    "missed": 0,
    "miss_rate_pct": null,
-   "note": "本視窗已判定 3 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
+   "note": "本視窗已判定 6 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
   },
   "250": {
-   "from": "2025-12-16",
-   "to": "2026-12-29",
+   "from": "2025-12-17",
+   "to": "2026-12-30",
    "n_trading_days": 250,
-   "n_made": 20,
-   "n_resolved": 3,
-   "n_pending": 17,
+   "n_made": 25,
+   "n_resolved": 6,
+   "n_pending": 19,
    "accuracy_pct": null,
    "direction_accuracy_pct": null,
    "warning": {
-    "n_resolved": 0,
+    "n_resolved": 1,
     "hit_rate_pct": null,
     "false_alarm_rate_pct": null
    },
@@ -84,52 +84,82 @@
    "big_drop_days": 0,
    "missed": 0,
    "miss_rate_pct": null,
-   "note": "本視窗已判定 3 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
+   "note": "本視窗已判定 6 筆，不足 10 筆，準確率／誤報率只作紀錄、不顯示比率"
   }
  },
- "n_predictions": 20,
+ "n_predictions": 25,
  "stats": {
   "horizon:1d": {
-   "n": 4,
-   "成立": 2,
+   "n": 5,
+   "成立": 3,
    "不成立": 1,
    "資料缺": 0,
    "待驗證": 1,
-   "resolved": 3,
+   "resolved": 4,
    "hit_rate_pct": null,
-   "note": "已判定 3 筆，不足 10 筆，不顯示命中率"
+   "note": "已判定 4 筆，不足 10 筆，不顯示命中率"
   },
   "tag:direction": {
-   "n": 4,
-   "成立": 2,
+   "n": 5,
+   "成立": 3,
    "不成立": 1,
    "資料缺": 0,
    "待驗證": 1,
-   "resolved": 3,
+   "resolved": 4,
    "hit_rate_pct": null,
-   "note": "已判定 3 筆，不足 10 筆，不顯示命中率"
+   "note": "已判定 4 筆，不足 10 筆，不顯示命中率"
   },
   "all": {
-   "n": 20,
-   "成立": 2,
-   "不成立": 1,
+   "n": 25,
+   "成立": 4,
+   "不成立": 2,
    "資料缺": 0,
-   "待驗證": 17,
-   "resolved": 3,
+   "待驗證": 19,
+   "resolved": 6,
    "hit_rate_pct": null,
-   "note": "已判定 3 筆，不足 10 筆，不顯示命中率"
+   "note": "已判定 6 筆，不足 10 筆，不顯示命中率"
   },
   "horizon:5d": {
-   "n": 10,
+   "n": 13,
+   "成立": 1,
+   "不成立": 1,
+   "資料缺": 0,
+   "待驗證": 11,
+   "resolved": 2,
+   "hit_rate_pct": null,
+   "note": "已判定 2 筆，不足 10 筆，不顯示命中率"
+  },
+  "tag:warning": {
+   "n": 6,
+   "成立": 0,
+   "不成立": 1,
+   "資料缺": 0,
+   "待驗證": 5,
+   "resolved": 1,
+   "hit_rate_pct": null,
+   "note": "已判定 1 筆，不足 10 筆，不顯示命中率"
+  },
+  "tag:flow": {
+   "n": 5,
+   "成立": 1,
+   "不成立": 0,
+   "資料缺": 0,
+   "待驗證": 4,
+   "resolved": 1,
+   "hit_rate_pct": null,
+   "note": "已判定 1 筆，不足 10 筆，不顯示命中率"
+  },
+  "horizon:20d": {
+   "n": 7,
    "成立": 0,
    "不成立": 0,
    "資料缺": 0,
-   "待驗證": 10,
+   "待驗證": 7,
    "resolved": 0,
    "hit_rate_pct": null,
    "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
   },
-  "tag:warning": {
+  "tag:level": {
    "n": 5,
    "成立": 0,
    "不成立": 0,
@@ -139,42 +169,12 @@
    "hit_rate_pct": null,
    "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
   },
-  "tag:flow": {
-   "n": 4,
-   "成立": 0,
-   "不成立": 0,
-   "資料缺": 0,
-   "待驗證": 4,
-   "resolved": 0,
-   "hit_rate_pct": null,
-   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
-  },
-  "horizon:20d": {
-   "n": 6,
-   "成立": 0,
-   "不成立": 0,
-   "資料缺": 0,
-   "待驗證": 6,
-   "resolved": 0,
-   "hit_rate_pct": null,
-   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
-  },
-  "tag:level": {
-   "n": 4,
-   "成立": 0,
-   "不成立": 0,
-   "資料缺": 0,
-   "待驗證": 4,
-   "resolved": 0,
-   "hit_rate_pct": null,
-   "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
-  },
   "tag:event": {
-   "n": 2,
+   "n": 3,
    "成立": 0,
    "不成立": 0,
    "資料缺": 0,
-   "待驗證": 2,
+   "待驗證": 3,
    "resolved": 0,
    "hit_rate_pct": null,
    "note": "已判定 0 筆，不足 10 筆，不顯示命中率"
@@ -191,9 +191,9 @@
   }
  },
  "warnings": {
-  "n_resolved": 0,
+  "n_resolved": 1,
   "hits": 0,
-  "false_alarms": 0,
+  "false_alarms": 1,
   "big_drop_days_tracked": 0,
   "missed_warnings": [],
   "note": "大跌日＝單日跌幅≥3% 且在第一筆預測之後；漏報＝前 10 天內沒有任何涵蓋該日的預警預測"
@@ -240,6 +240,48 @@
    "result": "不成立",
    "actual": 38774.44,
    "detail": "驗證日加權指數收盤＝38,774.44（條件：< 37,870.34；視窗 2026-12-29～2026-12-29）"
+  },
+  {
+   "prediction_id": "20261223-02",
+   "made_on": "2026-12-23",
+   "horizon": "5d",
+   "tag": "warning",
+   "statement": "未來5個交易日(至2026-12-30)最低價跌破12/11低點36,743.82",
+   "metric": "taiex_low_min",
+   "op": "lt",
+   "value": 36743.82,
+   "verify_on": "2026-12-30",
+   "result": "不成立",
+   "actual": 37208.29,
+   "detail": "期間最低價＝37,208.29（條件：< 36,743.82；視窗 2026-12-24～2026-12-30）"
+  },
+  {
+   "prediction_id": "20261223-03",
+   "made_on": "2026-12-23",
+   "horizon": "5d",
+   "tag": "flow",
+   "statement": "未來5個交易日(至2026-12-30)外資現貨買賣超合計為正(淨買超)",
+   "metric": "foreign_flow_sum",
+   "op": "gt",
+   "value": 0,
+   "verify_on": "2026-12-30",
+   "result": "成立",
+   "actual": 330.09,
+   "detail": "期間外資現貨買賣超合計(億)＝330.09（條件：> 0；視窗 2026-12-24～2026-12-30）"
+  },
+  {
+   "prediction_id": "20261229-01",
+   "made_on": "2026-12-29",
+   "horizon": "1d",
+   "tag": "direction",
+   "statement": "明日(12/30，選擇權結算日)加權指數收盤高於今天38,774.44",
+   "metric": "taiex_close",
+   "op": "gt",
+   "value": 38774.44,
+   "verify_on": "2026-12-30",
+   "result": "成立",
+   "actual": 39075.91,
+   "detail": "驗證日加權指數收盤＝39,075.91（條件：> 38,774.44；視窗 2026-12-30～2026-12-30）"
   }
  ],
  "caveat": "命中率需已判定 10 筆以上才顯示；樣本小時只作紀錄，不能當作預測能力的證明。"
