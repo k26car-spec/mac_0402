@@ -1,11 +1,11 @@
 {
- "last_attempt_at": "2026-12-31T00:58:07+08:00",
+ "last_attempt_at": "2026-12-31T11:41:13+08:00",
  "state": "ok",
  "message": "資料已通過驗證",
  "expected_basis_date": "2026-12-30",
  "latest_basis_date": "2026-12-30",
  "warnings": [],
- "last_success_at": "2026-12-31T00:58:07+08:00",
+ "last_success_at": "2026-12-31T11:41:13+08:00",
  "publish_time": "17:00",
  "data_current": true,
  "next_due_at": "2026-12-31T17:00:00+08:00",
@@ -17,5 +17,5 @@
    "reason": "官方行事曆休市：行憲紀念日"
   }
  ],
- "data_version": "07a7dc711dd616c2"
+ "data_version": "be4de97da1953e29"
 }
