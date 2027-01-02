@@ -1,11 +1,11 @@
 {
- "last_attempt_at": "2027-01-02T11:24:53+08:00",
+ "last_attempt_at": "2027-01-03T00:12:31+08:00",
  "state": "ok",
  "message": "資料已通過驗證",
  "expected_basis_date": "2026-12-31",
  "latest_basis_date": "2026-12-31",
  "warnings": [],
- "last_success_at": "2027-01-02T11:24:53+08:00",
+ "last_success_at": "2027-01-03T00:12:31+08:00",
  "publish_time": "17:00",
  "data_current": true,
  "next_due_at": "2027-01-04T17:00:00+08:00",
@@ -22,5 +22,5 @@
    "reason": "官方行事曆休市：中華民國開國紀念日"
   }
  ],
- "data_version": "8ab95c3d41b1ef29"
+ "data_version": "5c5245546cefa1a0"
 }
